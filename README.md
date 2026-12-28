@@ -170,7 +170,7 @@ Para continuar a produção:
 
 ## Créditos e escopo
 
-O material de aula do professor Efraim Matos é a referência de conteúdo
+O material de aula do professor Doutor Efraim de Alcântara Matos é a referência de conteúdo
 registrada para este projeto. A redação expandida da apostila foi produzida
 iterativamente com auxílio de IA, seguindo os prompts e as revisões humanas
 descritos acima. A atribuição dessa referência não implica que todas as
