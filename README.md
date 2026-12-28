@@ -127,20 +127,26 @@ páginas.
 
 O documento reúne todo o material LaTeX atualmente disponível em `saidas/`,
 mas isso não significa que a apostila esteja completa em relação a todas as
-aulas ou ao plano original. O Capítulo 8 não está entre os arquivos gerados.
-O Capítulo 9 foi mantido com sua numeração prevista, então o índice pula do
-Capítulo 7 para o Capítulo 9. O buffer também registra que o Capítulo 9 ainda
-precisa de uma seção de conexão com Ciência da Computação e de um projeto
-integrador, além de pendências de partes anteriores. Esses conteúdos não
-foram inventados nem preenchidos durante a montagem.
+aulas ou ao plano original. A numeração impressa dos capítulos é sequencial:
+a classe `book` numera os comandos `\chapter` na ordem em que aparecem. Assim,
+o trecho de definições recursivas e indução estrutural aparece como Capítulo 8
+após o Capítulo 7. Os prefixos internos `ch9` que ainda aparecem em alguns
+nomes de `\label` não controlam a numeração visível. O buffer continha uma
+hipótese anterior de que deveria existir um Capítulo 8 antes desse trecho;
+essa hipótese não é aplicada na montagem atual. Permanecem pendências de
+conteúdo registradas no buffer, inclusive uma conexão com Ciência da
+Computação e um projeto integrador para esse trecho, além de pendências de
+partes anteriores. Esses conteúdos não foram inventados nem preenchidos
+durante a montagem.
 
 Os arquivos originais em `saidas/` continuam preservados. Como cada um tinha
 seu próprio preâmbulo e limites de documento, o mestre integra apenas o
 conteúdo entre `\begin{document}` e o primeiro `\end{document}` de cada
 arquivo, remove os delimitadores internos e corrige no mestre o rótulo
 repetido de uma figura. `3_2.tex` é uma continuação sem novo `\chapter`; já
-`4_3.tex` tinha um `\end{document}` extra. Essas correções de montagem não
-alteram os arquivos-fonte individuais.
+`4_3.tex` tinha um `\end{document}` extra. A numeração automática do mestre
+evita inserir capítulos ou saltos com base apenas nos prefixos dos rótulos.
+Essas correções de montagem não alteram os arquivos-fonte individuais.
 
 O buffer é um snapshot do processo, não uma fonte de verdade automática.
 Antes de acrescentar novos capítulos, confira suas numerações, referências,

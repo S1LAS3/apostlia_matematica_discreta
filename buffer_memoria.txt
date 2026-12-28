@@ -1,3 +1,5 @@
+CORREÇÃO ESTRUTURAL DEFINIDA PELO USUÁRIO (28/12/2026): na compilação conjunta, a classe book numera cada \chapter sequencialmente. O trecho "Definições Recursivas e Indução Estrutural" segue o Capítulo 7 e aparece como Capítulo 8; não inserir \setcounter{chapter}{8} nem presumir capítulo faltante apenas porque rótulos internos usam o prefixo ch9. Os rótulos ch9 permanecem nomes internos e não determinam a numeração visível. As notas históricas abaixo que afirmam que o Capítulo 9 está aberto ou que o Capítulo 8 ainda precisa ser inserido antes dele ficam superadas para a montagem atual; as pendências de conteúdo (Conexão com Ciência da Computação e Projeto Integrador) continuam pendentes, mas não determinam a numeração.
+
 BUFFER DE MEMÓRIA ATUALIZADO:
 
 REGRA PERMANENTE (mantida): as tabelas novas seguem a regra (15), com respiro entre colunas e linhas. O modelo aprovado é a versão que o usuário reformatou da Tabela tab:ch9-m13-areas. É referência, não molde fixo, mas o cuidado é obrigatório.
