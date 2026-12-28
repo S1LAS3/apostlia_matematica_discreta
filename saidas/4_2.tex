@@ -1,0 +1,3289 @@
+% preambulo:
+% ============================================================
+% Apostila: Matemática Discreta — Capítulo 1: Noções de Lógica
+% Gerado a partir dos slides Beamer da aula (skill: criador-apostila-matematica-discreta)
+% Compilação: pdflatex arquivo.tex (rodar duas vezes por causa de sumário/rodapé)
+% Requer: texlive-lang-portuguese (para \usepackage[brazil]{babel})
+%         tcolorbox com opção [most] (para as caixas pedagógicas)
+% ATUALIZAÇÃO: todo código Python e toda saída de terminal agora vão
+%              sempre dentro de \begin{lstlisting}[language=Python] ou
+%              \begin{lstlisting}[style=terminaloutput], nunca como texto corrido.
+% ============================================================
+\documentclass[a4paper, 11pt]{book}
+
+% --- Codificação e Língua -----------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+
+% --- Margens ---------------------------------------------
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% --- Matemática ---------------------------------------------
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+
+% --- Gráficos e Diagramas -----------------------------------
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta, shapes.geometric, backgrounds}
+
+% --- Tabelas ------------------------------------------------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+
+% --- Código-fonte ---------------------------------------------
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{RGB}{40,160,40}
+\definecolor{codegray}{RGB}{128,128,128}
+\definecolor{codepurple}{RGB}{140,0,210}
+\definecolor{codeblue}{RGB}{0,80,200}
+\definecolor{codeorange}{RGB}{200,100,0}
+\definecolor{backcolour}{RGB}{248,248,250}
+
+\lstdefinestyle{mystyle}{
+  language=Python,
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen}\itshape,
+  keywordstyle=\color{codeblue}\bfseries,
+  stringstyle=\color{codepurple},
+  numberstyle=\tiny\color{codegray},
+  basicstyle=\ttfamily\footnotesize,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=5pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=4,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codegray!50},
+  xleftmargin=12pt,
+  framexleftmargin=12pt,
+}
+\lstset{style=mystyle}
+
+% Estilo específico para saída de terminal (sem syntax highlighting)
+\lstdefinestyle{terminaloutput}{
+  backgroundcolor=\color{black!5},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codegray!50},
+  numbers=none,
+  xleftmargin=12pt,
+  framexleftmargin=12pt,
+}
+
+% --- Caixas Pedagógicas (identidade visual da apostila) -------
+\usepackage[most]{tcolorbox}
+
+\newtcolorbox{objectivesbox}[1][Objetivos de Aprendizagem]{
+  colback=blue!5!white, colframe=blue!55!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{definitionbox}[1][Definição]{
+  colback=blue!8!white, colframe=blue!35!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{examplebox}[1][Exemplo]{
+  colback=cyan!5!white, colframe=cyan!60!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{computationalbox}[1][Experimento Computacional]{
+  colback=violet!5!white, colframe=violet!55!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{warningbox}[1][Atenção]{
+  colback=red!4!white, colframe=red!45!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{challengebox}[1][Desafio]{
+  colback=orange!5!white, colframe=orange!65!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+
+% --- Utilidades -------------------------------------------
+\usepackage{hyperref}
+
+\title{Matemática Discreta para Ciência da Computação}
+\author{Efraim Matos}
+\date{}
+
+\begin{document}
+
+
+
+%% ============================================================
+%% CABEÇALHO CONDICIONAL (teoremabox e \fimprova)
+%% ============================================================
+\makeatletter
+\ifdefined\teoremabox\else
+  \newtcolorbox{tbx@com}[2]{colback=blue!3!white,colframe=blue!45!black,
+    fonttitle=\bfseries,title={Teorema #1 (#2)}}
+  \newtcolorbox{tbx@sem}{colback=white,colframe=black!55}
+  \newenvironment{teoremabox}[2]
+    {\ifnum#1=0
+       \def\tbx@bgn{\tbx@sem}\def\tbx@fin{\endtbx@sem}%
+     \else
+       \def\tbx@bgn{\tbx@com{#1}{#2}}\def\tbx@fin{\endtbx@com}%
+     \fi
+     \tbx@bgn}
+    {\tbx@fin}
+\fi
+\ifdefined\fimprova\else
+  \newcommand{\fimprova}{\hfill\rule{1ex}{1ex}}
+\fi
+\makeatother
+
+%% ============================================================
+%% CAPÍTULO — O PRINCÍPIO DA INDUÇÃO FINITA
+%% ============================================================
+\chapter{O Princípio da Indução Finita: Fundamentos}
+\label{ch:pif-fundamentos}
+
+\section*{Abertura Contextual}
+
+Um colega entrega a você uma função recursiva que, segundo ele,
+calcula corretamente certa quantidade para qualquer tamanho de entrada.
+Você escreve uma bateria de testes automatizados, executa-a para
+$n=1,2,\dots,1000$ e todos os testes passam. A pergunta que decide se
+esse código pode ir para produção é: o que esses mil testes
+estabelecem, de fato? Eles garantem o comportamento para $n=10^{9}$?
+Garantem o comportamento para \textbf{todo} $n$?
+
+Na Ciência da Computação, afirmações universais são a regra, e não a
+exceção. Um algoritmo é correto para \textbf{toda} entrada válida; um
+laço preserva um invariante em \textbf{toda} iteração; um custo de
+tempo é limitado por uma função de $n$ para \textbf{todo} $n$ a partir
+de certo ponto. Os domínios dessas afirmações são infinitos (ou
+finitos, mas astronomicamente grandes), e nenhuma bateria de testes os
+esgota. O Capítulo~3 apresentou a indução como uma entre várias
+técnicas de demonstração. Neste capítulo retomamos o método com todo o
+rigor: vamos enunciá-lo como um princípio, justificá-lo a partir da
+Boa Ordenação dos naturais, decompor suas três partes e fixar um
+protocolo único de redação que será usado em todas as demonstrações
+seguintes.
+
+\begin{definitionbox}{Objetivos de Aprendizagem}
+Ao final deste capítulo, você será capaz de:
+\begin{itemize}
+  \item distinguir \textbf{verificação por amostragem} de
+        \textbf{demonstração} de uma afirmação para todo $n$;
+  \item enunciar o Princípio da Indução Finita e justificá-lo a partir
+        do Princípio da Boa Ordenação;
+  \item identificar e redigir o Passo Base, a Hipótese de Indução e o
+        Passo Indutivo de uma prova;
+  \item aplicar o protocolo de quatro etapas, invocando a Hipótese de
+        Indução no ponto exato da dedução;
+  \item diagnosticar provas por indução defeituosas (base ausente,
+        passo que não vale para todo $k$, hipótese usada de forma
+        circular);
+  \item relacionar a estrutura da prova com a recursão: condição de
+        parada, contrato da chamada recursiva e construção da solução
+        de tamanho $k+1$ a partir da de tamanho $k$.
+\end{itemize}
+\end{definitionbox}
+
+%% ============================================================
+%% MÓDULO 3
+%% ============================================================
+\section{Módulo 3: Indução Matemática — Fundamentos}
+\label{sec:ch6-m3}
+
+Este módulo estabelece os fundamentos do método. A Seção~1 mostra, com
+um exemplo concreto, por que testar não basta. A Seção~2 constrói a
+intuição por meio de duas analogias e da regra lógica que está por trás
+do método. A Seção~3 formaliza a estrutura da prova em três partes,
+enuncia o princípio e fixa o protocolo de demonstração.
+
+%% --- Seção 1: Temática ----------------------------------------
+\subsection{Seção 1: Temática — Por Que Testar Não é Suficiente}
+\label{sec:ch6-m3-tematica}
+
+\subsubsection*{O contexto computacional}
+
+Voltemos à função recursiva da abertura. Cada execução de teste
+verifica a afirmação para \textbf{um} valor de $n$. Mil execuções
+verificam mil valores, e o conjunto dos naturais é infinito: a
+fração verificada é, em qualquer sentido razoável, nula. Para domínios
+\emph{finitos}, a demonstração exaustiva do Capítulo~3 resolve o
+problema, porque percorre todos os casos. Para domínios infinitos, ela
+é impossível por construção. Precisamos de uma linguagem precisa para
+falar dessas afirmações.
+
+\begin{definitionbox}{Definição 135: Proposição Indexada e Afirmação Universal}
+Seja $b$ um inteiro e seja $D_b=\{n\in\mathbb{Z} : n\ge b\}$ o
+\textbf{domínio de índices}. Uma \textbf{proposição indexada} (ou
+\textbf{predicado}) sobre $D_b$ é uma sentença $P(n)$ que, para cada
+$n\in D_b$ fixado, é verdadeira ou falsa. Uma \textbf{afirmação
+universal} sobre $P$ é a sentença
+\[
+  \forall n\in D_b,\; P(n).
+\]
+
+\medskip
+\textbf{Interpretação computacional.} Um predicado é uma função
+booleana \texttt{P(n)}. Testar a afirmação universal é executar
+\texttt{P} sobre um subconjunto \textbf{finito} de $D_b$; estabelecê-la
+é garantir \texttt{P(n) == True} para \textbf{todo} $n\in D_b$, sem
+exceção.
+\end{definitionbox}
+
+\begin{challengebox}{Pergunta-Guia}
+Existe um método que, com um número \textbf{finito} de passos de
+raciocínio, certifica uma afirmação para \textbf{infinitos} valores de
+$n$, sem testar cada um deles?
+\end{challengebox}
+
+Antes de respondê-la, convém medir o tamanho do problema. O exemplo a
+seguir é um clássico: uma fórmula que passa por quarenta testes
+consecutivos e, ainda assim, é falsa.
+
+\begin{examplebox}{Exemplo 430: O Polinômio de Euler e os Quarenta Testes}
+Considere o predicado $P(n)$: ``o número $n^{2}+n+41$ é primo'', com
+$n\ge 0$. Os primeiros valores são $41,\,43,\,47,\,53,\,61,\,71,\,83,\,97,\,113,\,131$,
+todos primos. Pode-se verificar que $P(n)$ é verdadeira para
+\textbf{todos} os $n$ de $0$ a $39$. Seria tentador concluir que
+$P(n)$ vale para todo $n\ge 0$.
+
+\medskip
+A conclusão é falsa. Para $n=40$,
+\[
+  40^{2}+40+41 \;=\; 40\cdot 41+41 \;=\; 41\cdot(40+1) \;=\; 41\cdot 41 \;=\; 1681,
+\]
+que é composto. Para $n=41$, o mesmo raciocínio dá
+$41\cdot 41+41+41=41\cdot 43=1763$, também composto. Quarenta
+verificações bem-sucedidas, portanto, não sustentam nenhuma afirmação
+sobre o caso quarenta e um, quanto mais sobre todos os naturais.
+\end{examplebox}
+
+O Bloco Computacional~147 reproduz o experimento e localiza
+mecanicamente o primeiro contraexemplo.
+
+\begin{computationalbox}{Bloco Computacional 147: Amostragem Contra Contraexemplo}
+\textbf{Problema.} Verificar, por computação, que
+$n^{2}+n+41$ é primo para $n=0,\dots,39$ e descobrir o menor $n$ para o
+qual a propriedade falha.
+
+\medskip
+\textbf{Modelagem Matemática.} O predicado é
+$P(n)\colon\ n^{2}+n+41$ é primo. A primalidade de $m$ é decidida por
+divisão por tentativa: $m$ é composto se, e somente se, possui um
+divisor $d$ com $2\le d\le\sqrt{m}$.
+
+\medskip
+\textbf{Algoritmo.} (i) Implementar a primalidade por divisão por
+tentativa. (ii) Avaliar $P(n)$ para $n=0,\dots,39$. (iii) Varrer $n$
+em ordem crescente e parar no primeiro $n$ com $P(n)$ falso.
+(iv) Fatorar o valor encontrado.
+
+\medskip
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def eh_primo(m):
+    if m < 2:
+        return False
+    d = 2
+    while d * d <= m:
+        if m % d == 0:
+            return False
+        d += 1
+    return True
+
+def p_euler(n):
+    return eh_primo(n * n + n + 41)
+
+testados = range(0, 40)
+todos_passam = all(p_euler(n) for n in testados)
+
+menor_falha = None
+for n in range(0, 100):
+    if not p_euler(n):
+        menor_falha = n
+        break
+
+valor = menor_falha * menor_falha + menor_falha + 41
+falhas = [n for n in range(0, 100) if not p_euler(n)]
+
+print("n de 0 a 39 todos primos:", todos_passam)
+print("menor n que falha:", menor_falha)
+print("valor em n = 40:", valor, "=", 41, "*", valor // 41)
+print("quantidade de falhas em 0..99:", len(falhas))
+print("primeiras falhas:", falhas[:6])
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 147 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}[language=Python]
+n de 0 a 39 todos primos: True
+menor n que falha: 40
+valor em n = 40: 1681 = 41 * 41
+quantidade de falhas em 0..99: 14
+primeiras falhas: [40, 41, 44, 49, 56, 65]
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} A primeira linha mostra que a
+bateria de quarenta testes é aprovada. A segunda mostra que o teste
+seguinte já reprova, e a terceira confirma a fatoração
+$1681=41\cdot 41$ obtida à mão no Exemplo 430. O fenômeno não é
+isolado: entre $0$ e $99$ há $14$ falhas. A propriedade parecia
+estável porque as falhas começam tarde, e não porque deixem de existir.
+
+\medskip
+\textbf{Complexidade (Big-O).} Cada chamada de \texttt{eh\_primo(m)}
+faz $O(\sqrt{m})$ divisões. Como $m\approx n^{2}$, uma chamada custa
+$O(n)$, e testar todos os valores até $N$ custa $O(N^{2})$ no total.
+
+\medskip
+\textbf{Reflexão.} Um crivo de Eratóstenes reduz o custo de
+verificar um intervalo, mas não altera a lição: nenhuma varredura
+finita, por maior que seja, equivale a uma demonstração. O que
+o experimento \emph{pode} fazer é refutar (ele produziu um
+contraexemplo) ou sugerir uma conjectura que precisa, então, ser
+provada.
+\end{computationalbox}
+
+A resposta à Pergunta-Guia é afirmativa: trata-se da \textbf{Indução
+Matemática}, o método dedutivo que transforma dois fatos verificáveis
+no papel (um caso base e uma implicação) em uma certeza válida para
+$n=b,\,b+1,\,b+2,\dots$ sem fim. As próximas seções mostram como e por
+que isso é legítimo.
+
+%% --- Seção 2: Conceitos (Intuição) -----------------------------
+\subsection{Seção 2: Conceitos — A Intuição do Método}
+\label{sec:ch6-m3-conceitos}
+
+\subsubsection*{Duas analogias}
+
+Antes da formalização, duas imagens ajudam a fixar a estrutura do
+argumento.
+
+\begin{examplebox}{A Escada Infinita}
+Queremos subir uma escada sem fim. Sabemos que:
+\begin{enumerate}
+  \item conseguimos alcançar o \textbf{primeiro degrau};
+  \item de \textbf{qualquer} degrau, conseguimos sempre passar ao
+        \textbf{próximo}.
+\end{enumerate}
+\emph{Conclusão:} alcançamos \textbf{todos} os degraus.
+\end{examplebox}
+
+\begin{examplebox}{O Efeito Dominó}
+Uma fila infinita de dominós em pé. Se:
+\begin{enumerate}
+  \item empurramos o \textbf{primeiro dominó} (Passo Base);
+  \item o espaçamento garante que o $k$-ésimo dominó sempre derruba o
+        $(k+1)$-ésimo (Passo Indutivo),
+\end{enumerate}
+então \textbf{todos} os dominós caem.
+\end{examplebox}
+
+O padrão comum às duas imagens é a troca de uma tarefa impossível
+(verificar infinitos casos individuais) por duas tarefas finitas e
+verificáveis. A Figura~\ref{fig:ch6-m3-analogias} desenha as duas
+situações e a Tabela~\ref{tab:ch6-m3-analogias} traduz cada elemento
+para a linguagem da lógica.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \foreach \ii in {1,2,3,4,5}{
+    \draw[fill=blue!12,draw=blue!60!black]
+      ({(\ii-1)*1.1},0) rectangle ({\ii*1.1},{\ii*0.5});
+    \node at ({\ii*1.1-0.55},{\ii*0.5-0.25}) {\small $\ii$};
+  }
+  \node at ({5*1.1+0.6},2.2) {$\cdots$};
+  \node[below,font=\small] at (2.75,-0.1) {(a) a escada: o degrau $k$ leva ao degrau $k+1$};
+\end{tikzpicture}
+
+\bigskip
+\begin{tikzpicture}
+  \foreach \kk in {1,2,3,4,5,6}{
+    \draw[fill=orange!25,draw=black!70]
+      ({\kk*0.95},0) rectangle ({\kk*0.95+0.2},1.1);
+    \node[below,font=\small] at ({\kk*0.95+0.1},0) {$D_{\kk}$};
+  }
+  \node at ({7*0.95+0.1},0.55) {$\cdots$};
+  
+  % A seta agora inicia em -0.5 e o node usa midway para se auto-centralizar
+  \draw[->,thick,red!70!black] (-0.5,0.55) -- (0.85,0.55) node[midway, above, font=\small] {empurrão};
+  
+  \draw[->,thick,blue!60!black]
+    ({3*0.95+0.1},1.3) to[bend left=40] ({4*0.95+0.1},1.3);
+  \node[above,font=\small] at ({3.5*0.95+0.1},1.75) {$D_k$ derruba $D_{k+1}$};
+  \node[below,font=\small] at (3.6,-0.55) {(b) os dominós: o Passo Base é o empurrão};
+\end{tikzpicture}
+\caption{As duas analogias do método. Em (a), cada degrau numerado
+corresponde a uma proposição $P(n)$; em (b), cada dominó $D_n$
+corresponde à mesma proposição.}
+\label{fig:ch6-m3-analogias}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{2.9cm}|p{3.4cm}|p{3.4cm}|p{3.6cm}|}
+\hline
+\textbf{Elemento} & \textbf{Escada} & \textbf{Dominó} & \textbf{Formalização} \\
+\hline
+Item $n$ & degrau $n$ & dominó $D_n$ & proposição $P(n)$ \\
+\hline
+Verdade do item & degrau alcançado & dominó caído & $P(n)$ verdadeira \\
+\hline
+Ponto de partida & alcançar o degrau $1$ & empurrar $D_1$ & Passo Base: $P(b)$ \\
+\hline
+Transmissão & de $k$ passar a $k+1$ & $D_k$ derruba $D_{k+1}$ & $P(k)\Rightarrow P(k+1)$ \\
+\hline
+Cobertura & todos os degraus & todos os dominós & $\forall n\ge b,\ P(n)$ \\
+\hline
+\end{tabular}
+\caption{Tradução das analogias para a linguagem da lógica.}
+\label{tab:ch6-m3-analogias}
+\end{table}
+
+\begin{examplebox}{Exemplo 431: Lendo a Figura e a Tabela}
+Na Figura~\ref{fig:ch6-m3-analogias}(a), a frase ``de qualquer degrau
+passamos ao próximo'' é uma afirmação \textbf{universal}: vale para
+$k=1,2,3,\dots$ sem exceção. Basta que um único degrau intermediário
+esteja quebrado, isto é, que exista um $k$ com $P(k)$ verdadeira e
+$P(k+1)$ falsa, para que a subida pare ali. Na linguagem da
+Tabela~\ref{tab:ch6-m3-analogias}, isso significa que a implicação
+$P(k)\Rightarrow P(k+1)$ precisa ser provada para \textbf{todo}
+$k\ge b$, e não apenas para alguns valores convenientes.
+\end{examplebox}
+
+\subsubsection*{Origem histórica do método}
+
+\begin{examplebox}{Francesco Maurolico (1494--1575)}
+O primeiro uso documentado da indução matemática está no livro
+\textit{Arithmeticorum Libri Duo}. Maurolico empregou o método, de
+forma ainda informal, para provar propriedades dos números inteiros,
+entre elas a soma dos primeiros números ímpares, que reencontraremos
+adiante como exemplo canônico.
+\end{examplebox}
+
+\begin{examplebox}{Augustus De Morgan (1838)}
+Foi De Morgan quem \textbf{formalizou} o método em sua forma moderna e
+rigorosa e quem cunhou o termo ``\textbf{Indução Matemática}'', o
+mesmo nome que usamos hoje, quase dois séculos depois.
+\end{examplebox}
+
+\subsubsection*{O motor lógico: Modus Ponens em cascata}
+
+O método funciona porque aciona repetidas vezes uma regra de inferência
+clássica, o \textit{Modus Ponens}: de $p$ e de $p\Rightarrow q$,
+conclui-se $q$. Formalmente, a sentença
+$\bigl(p\wedge(p\Rightarrow q)\bigr)\Rightarrow q$ é uma tautologia.
+A partir de apenas duas premissas provadas no papel, geramos uma reação
+em cadeia de verdades.
+
+\begin{examplebox}{A Cascata de Verdades}
+\begin{itemize}
+  \item Sabemos que $P(1)$ é \textbf{verdadeira} (Passo Base).
+  \item Como provamos $P(k)\Rightarrow P(k+1)$ para todo $k$, em
+        particular $P(1)\Rightarrow P(2)$. Por Modus Ponens,
+        \textbf{$P(2)$ é verdadeira}.
+  \item Pela mesma regra, $P(2)\Rightarrow P(3)$ e, portanto,
+        \textbf{$P(3)$ é verdadeira}.
+  \item $P(3)\Rightarrow P(4)\Rightarrow P(5)\Rightarrow\cdots$ rumo
+        ao infinito.
+\end{itemize}
+\end{examplebox}
+
+Provamos, assim, teoremas sobre um conjunto \textbf{infinito} de
+números realizando apenas uma quantidade \textbf{finita} (duas!) de
+verificações algébricas. A Figura~\ref{fig:ch6-m3-cascata} mostra a
+cadeia.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \foreach \ii/\xx in {1/0,2/2.7,3/5.4,4/8.1}{
+    \node[draw,rounded corners,fill=blue!10,minimum width=1.3cm,
+          minimum height=0.8cm] (n\ii) at (\xx,0) {$P(\ii)$};
+  }
+  \node (nf) at (10.8,0) {$\cdots$};
+  \foreach \ii/\jj in {1/2,2/3,3/4}{
+    \draw[->,thick] (n\ii) -- node[above,font=\scriptsize]{MP} (n\jj);
+  }
+  \draw[->,thick] (n4) -- node[above,font=\scriptsize]{MP} (nf);
+  \node[below,font=\scriptsize] at (0,-0.6) {Passo Base};
+  \node[below,font=\scriptsize] at (5.4,-0.6) {cada seta usa $P(k)\Rightarrow P(k+1)$};
+\end{tikzpicture}
+\caption{A cascata de Modus Ponens (MP). O Passo Base fornece o primeiro
+elo e cada instância da implicação fornece o elo seguinte.}
+\label{fig:ch6-m3-cascata}
+\end{figure}
+
+\begin{warningbox}{Limite da Cascata}
+A cascata, lida literalmente, mostra que \textbf{cada} $P(n)$ específico
+é verdadeira, mas só depois de $n-b$ aplicações do Modus Ponens: para
+$n=10^{9}$ seriam quase um bilhão de passos. A frase ``todo $n$'' não é
+obtida pela contagem de passos, e sim por um princípio que declara que
+essa cadeia nunca deixa um número de fora. Esse princípio é enunciado e
+demonstrado no Teorema 110, na próxima seção.
+\end{warningbox}
+
+%% --- Seção 3: Fórmulas (Estrutura Formal) -----------------------
+\subsection{Seção 3: Fórmulas — A Estrutura Formal da Prova}
+\label{sec:ch6-m3-formulas}
+
+\begin{definitionbox}{Definição 136: Prova por Indução em Três Partes}
+Sejam $b$ um inteiro e $P(n)$ uma proposição indexada sobre $D_b$. Uma
+\textbf{prova por indução} de $\forall n\ge b,\ P(n)$ consiste em:
+\begin{enumerate}
+  \item \textbf{Passo Base:} demonstrar $P(b)$;
+  \item \textbf{Hipótese de Indução (HI):} fixar um inteiro arbitrário
+        $k\ge b$ e \textbf{assumir} que $P(k)$ é verdadeira;
+  \item \textbf{Passo Indutivo:} sob a HI, demonstrar $P(k+1)$.
+        Equivalentemente, demonstrar a implicação
+        $P(k)\Rightarrow P(k+1)$ para todo $k\ge b$.
+\end{enumerate}
+
+\medskip
+\textbf{Interpretação computacional.} As três partes correspondem,
+respectivamente, à condição de parada, ao contrato da chamada
+recursiva e à construção da solução maior a partir da menor, como
+detalhado a seguir.
+\end{definitionbox}
+
+\subsubsection*{Parte 1: o Passo Base}
+
+O Passo Base consiste em provar a validade da proposição para o menor
+valor possível do domínio, o inteiro $b$. Sem o caso base, a indução
+falha de modo catastrófico: não importa ter uma regra de queda se o
+primeiro dominó nunca é empurrado.
+
+\begin{examplebox}{Interpretação Computacional: Passo Base e Condição de Parada}
+O Passo Base equivale à \textbf{condição de parada} de um algoritmo
+recursivo, como \texttt{if n == 0: return 1}. Sem um caso base sólido
+codificado, o algoritmo entra em recursão infinita, o famigerado
+\textbf{\textit{Stack Overflow}}. O Bloco Computacional~148, adiante,
+exibe esse comportamento.
+\end{examplebox}
+
+\subsubsection*{Parte 2: a Hipótese de Indução}
+
+Na Hipótese de Indução, assumimos \textbf{temporariamente} que $P(k)$
+é verdadeira para um inteiro genérico e arbitrário $k\ge b$. Duas
+precauções evitam os erros mais frequentes de interpretação.
+
+\begin{warningbox}{A Hipótese de Indução Não é Circular}
+Assumir $P(k)$ não é assumir o que queremos provar. A meta é
+$\forall n\ge b,\ P(n)$, ou, no passo, $P(k+1)$. O que provamos é uma
+\textbf{implicação}, e a maneira padrão de provar $p\Rightarrow q$ é
+supor $p$ e deduzir $q$ (prova direta de implicação, vista no
+Capítulo~3). A suposição vale apenas dentro dessa dedução e é
+descartada no fim.
+\end{warningbox}
+
+\begin{warningbox}{O Inteiro k Deve Ser Genérico}
+``Fixo e arbitrário'' significa que nenhuma propriedade de $k$ além de
+$k\ge b$ pode ser usada. Verificar a implicação para alguns valores
+de $k$ não a demonstra para todos, assim como verificar $P(n)$ para
+alguns valores de $n$ não demonstra $P(n)$ para todos. O Exemplo 433
+mostra uma implicação que vale em $98$ casos consecutivos e falha no
+seguinte.
+\end{warningbox}
+
+\begin{examplebox}{Interpretação Computacional: a Caixa Preta e o Contrato de API}
+Na programação modular, a HI equivale a assumir que a chamada
+recursiva (\texttt{minha\_funcao(k)}) \textbf{já funciona
+corretamente}: é um \textbf{contrato de API} garantido. Não olhamos de
+novo para dentro dela; apenas confiamos que ela entrega o resultado
+certo para o tamanho $k$ e a usamos para construir o resultado de
+tamanho $k+1$.
+\end{examplebox}
+
+\subsubsection*{Parte 3: o Passo Indutivo}
+
+No Passo Indutivo, usando a HI, \textbf{manipulamos, deduzimos e
+provamos} que $P(k+1)$ também é verdadeira. O objetivo \textbf{não} é
+provar $P(k+1)$ do zero: é demonstrar a implicação. Uma prática que
+evita erros é escrever, antes de qualquer cálculo, a sentença
+$P(k+1)$ \textbf{por extenso}, substituindo $n$ por $k+1$ em toda
+ocorrência. Essa sentença é a meta e orienta cada passo algébrico
+seguinte.
+
+\begin{examplebox}{Interpretação Computacional: Programação Dinâmica}
+É o momento em que construímos a solução de tamanho $k+1$
+\textbf{usando obrigatoriamente} a resposta do subproblema de tamanho
+$k$. Essa é a essência da Programação Dinâmica: resolver o caso maior
+combinando as peças dos casos menores já resolvidos.
+\end{examplebox}
+
+\begin{warningbox}{Erro Mais Comum}
+Se a fórmula de $P(k)$ (a HI) não aparece em nenhum lugar dos seus
+cálculos, a prova falhou no seu propósito principal. Um teste prático:
+sublinhe, na sua demonstração, o ponto em que a HI é invocada. Se não
+houver nada a sublinhar, o passo indutivo não é um passo indutivo.
+\end{warningbox}
+
+\subsubsection*{O Princípio da Indução Finita}
+
+Resta justificar a passagem das três partes para a afirmação universal.
+Esse é o conteúdo do teorema a seguir, que ocupa na indução o mesmo
+papel que a regra de inferência ocupa em um argumento dedutivo.
+
+\begin{teoremabox}{110}{Princípio da Indução Finita}
+Sejam $b$ um inteiro e $P(n)$ uma proposição indexada sobre $D_b$. Se
+\begin{enumerate}
+  \item $P(b)$ é verdadeira, e
+  \item para todo inteiro $k\ge b$, a implicação
+        $P(k)\Rightarrow P(k+1)$ é verdadeira,
+\end{enumerate}
+então $P(n)$ é verdadeira para todo inteiro $n\ge b$.
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 115: Validade do Princípio da Indução Finita}
+
+\noindent\textbf{1. O que queremos provar?} Que as duas hipóteses do
+Teorema 110, o Passo Base e a implicação para todo $k\ge b$, bastam
+para concluir $P(n)$ para todo $n\ge b$.
+
+\medskip
+\noindent\textbf{2. Qual a estratégia?} Prova por contradição, usando o
+\emph{menor contraexemplo}. Supomos que o conjunto dos $n\ge b$ para os
+quais $P(n)$ é falsa não é vazio, tomamos seu menor elemento $m$ e
+mostramos que a existência de $m$ contradiz uma das duas hipóteses.
+
+\medskip
+\noindent\textbf{3. Fatos utilizados.} (i) O Princípio da Boa
+Ordenação: todo conjunto não vazio de inteiros limitado inferiormente
+possui menor elemento (para $b=0$ ou $b=1$ é a versão sobre os
+naturais; o caso geral segue por translação de $b$). (ii) A
+definição de contraexemplo mínimo. (iii) A regra do Modus Ponens.
+
+\medskip
+\noindent\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+Suponha, por contradição, que existe $n\ge b$ com $P(n)$ falsa, e
+seja $S=\{\,n\in\mathbb{Z} : n\ge b \text{ e } P(n)\text{ é falsa}\,\}$.
+Por suposição, $S\neq\varnothing$, e $S$ é limitado inferiormente por
+$b$. Pela Boa Ordenação, $S$ possui um menor elemento $m$.
+
+Como $P(b)$ é verdadeira (hipótese 1), $b\notin S$, e portanto
+$m\neq b$. Sendo $m\ge b$, segue que $m>b$ e, logo, $m-1\ge b$.
+Como $m-1<m$ e $m$ é o menor elemento de $S$, temos $m-1\notin S$.
+Mas $m-1\ge b$; assim, $m-1\notin S$ significa que $P(m-1)$ é
+verdadeira.
+
+Aplicando a hipótese 2 ao inteiro $k=m-1\ge b$, obtemos que
+$P(m-1)\Rightarrow P(m)$ é verdadeira. Pelo Modus Ponens, $P(m)$ é
+verdadeira, o que contradiz $m\in S$. Logo, $S=\varnothing$, isto é,
+$P(n)$ é verdadeira para todo $n\ge b$. Isto completa a prova.
+\fimprova
+\end{teoremabox}
+
+\medskip
+\noindent\textbf{5. Por que funciona?} O argumento mostra que um
+contraexemplo, se existisse, teria um \emph{primeiro} representante, e
+esse primeiro representante seria imediatamente precedido por um caso
+verdadeiro. A implicação $P(k)\Rightarrow P(k+1)$ transformaria esse
+caso verdadeiro em um caso verdadeiro no ponto $m$, e a contradição
+aparece. É a versão rigorosa da cascata da Figura~\ref{fig:ch6-m3-cascata}:
+em vez de contar passos, a Boa Ordenação garante que a cadeia não deixa
+nenhum número de fora.
+
+\medskip
+\noindent\textbf{6. Onde aparece na Computação?} A técnica do menor
+contraexemplo é a espinha dorsal de provas de correção de algoritmos
+recursivos e de laços (``suponha que a primeira iteração em que o
+invariante falha seja a $m$-ésima''). O princípio é também o que
+legitima a indução estrutural sobre listas e árvores.
+
+\subsubsection*{O protocolo formal de demonstração}
+
+O Teorema 110 nos permite fixar uma convenção de redação. Ela será o
+único modelo usado nas demonstrações por indução deste capítulo.
+
+\begin{definitionbox}{Definição 137: Protocolo de Demonstração por Indução em Quatro Etapas}
+Para provar $\forall n\ge b,\ P(n)$ por indução:
+\begin{enumerate}
+  \item \textbf{Defina a Proposição:} escreva ``Para todo $n\ge b$,
+        $P(n)$'', especificando o limite inicial $b$.
+  \item \textbf{Passo Base:} mostre, com cálculo explícito, que $P(b)$
+        é verdadeira.
+  \item \textbf{Hipótese de Indução:} declare ``Assuma que $P(k)$ é
+        verdadeira para um inteiro fixo e arbitrário $k\ge b$.''
+  \item \textbf{Passo Indutivo:} escreva $P(k+1)$ por extenso e
+        manipule algebricamente até alcançá-la, \textbf{invocando a
+        HI} no meio da conta. Conclua com ``Isto completa a
+        indução.''
+\end{enumerate}
+\end{definitionbox}
+
+Toda demonstração por indução do curso seguirá exatamente estas quatro
+etapas, em qualquer contexto: aritmético, geométrico ou computacional.
+Os dois exemplos a seguir mostram o que acontece quando uma das duas
+partes essenciais, base ou passo, é omitida.
+
+\begin{examplebox}{Exemplo 432: Passo Indutivo Válido Sem Passo Base}
+Seja $P(n)$ a sentença $n=n+1$, para $n\ge 1$. \emph{Passo
+Indutivo.} Assuma $P(k)$, isto é, $k=k+1$. Somando $1$ aos dois lados,
+obtemos $k+1=k+2$, que é exatamente $P(k+1)$. A implicação
+$P(k)\Rightarrow P(k+1)$ foi, portanto, demonstrada corretamente para
+todo $k\ge 1$.
+
+\medskip
+Contudo, $P(1)$ afirma $1=2$, que é falsa. De fato, $P(n)$ é falsa
+\textbf{para todo} $n$. A escada tem todos os degraus encaixados,
+mas ninguém consegue subir ao primeiro. O Passo Base não é uma
+formalidade: é o único fato que ancora a cadeia em uma verdade.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 433: Passo Base Válido e Implicação Falsa em um Único Ponto}
+Seja $P(n)$ a sentença $n<100$, para $n\ge 1$. O Passo Base é
+verdadeiro: $P(1)$ afirma $1<100$. Para $k=1,2,\dots,98$ a implicação
+$P(k)\Rightarrow P(k+1)$ é verdadeira, pois $k<100$ implica
+$k+1\le 99<100$. Para $k=99$, porém, $P(99)$ é verdadeira e $P(100)$ é
+falsa: a implicação falha.
+
+\medskip
+Observe onde a álgebra denuncia o erro. De $k<100$, o que se pode
+concluir para inteiros é $k+1\le 100$, e não $k+1<100$. Um
+raciocínio que ``verificou a implicação'' para muitos valores de
+$k$ não é uma demonstração: o passo indutivo exige um argumento que
+valha para \textbf{todo} $k\ge b$ simultaneamente.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 434: O Protocolo Aplicado ao Fatorial Recursivo}
+\textbf{Problema.} Mostrar que a função
+\texttt{fat\_rec}, definida por \texttt{if n == 0: return 1} e
+\texttt{return n * fat\_rec(n - 1)}, calcula $n!$ para todo
+$n\ge 0$, onde $0!=1$ e $(k+1)!=(k+1)\cdot k!$.
+
+\medskip
+\textbf{Etapa 1 (Proposição).} Para todo $n\ge 0$,
+$P(n)$: \texttt{fat\_rec(n)} devolve $n!$. Aqui $b=0$.
+
+\textbf{Etapa 2 (Passo Base).} Para $n=0$, a condição de parada faz a
+função devolver $1$, e $0!=1$. Logo, $P(0)$ é verdadeira.
+
+\textbf{Etapa 3 (Hipótese de Indução).} Assuma que $P(k)$ é
+verdadeira para um inteiro fixo e arbitrário $k\ge 0$, isto é,
+\texttt{fat\_rec(k)} devolve $k!$.
+
+\textbf{Etapa 4 (Passo Indutivo).} Queremos que \texttt{fat\_rec(k+1)}
+devolva $(k+1)!$. Como $k+1\neq 0$, a função executa
+\texttt{return (k+1) * fat\_rec(k)}. Pela HI, \texttt{fat\_rec(k)}
+devolve $k!$; assim, o valor devolvido é $(k+1)\cdot k!=(k+1)!$.
+Isto completa a indução.
+
+\medskip
+\textbf{Observação.} O mesmo esquema prova que a chamada
+\texttt{fat\_rec(n)} \textbf{termina}: no passo, a chamada para $k+1$
+termina porque a chamada para $k$ termina (HI). A HI é, literalmente,
+o contrato da chamada recursiva.
+\end{examplebox}
+
+O Bloco Computacional~148 confronta a prova do Exemplo 434 com a
+execução, e exibe o que ocorre quando o caso base é suprimido.
+
+\begin{computationalbox}{Bloco Computacional 148: Caso Base e Contrato na Recursão}
+\textbf{Problema.} Observar, por computação, (i) o colapso de uma
+recursão sem condição de parada e (ii) a conformidade de
+\texttt{fat\_rec} com o Passo Base e com o contrato do Passo Indutivo
+do Exemplo 434.
+
+\medskip
+\textbf{Modelagem Matemática.} Seja $F(n)$ o valor devolvido por
+\texttt{fat\_rec(n)}. O Passo Base é $F(0)=1$ e o contrato do Passo
+Indutivo é $F(k+1)=(k+1)\cdot F(k)$. Os valores de referência vêm de
+\texttt{math.factorial}.
+
+\medskip
+\textbf{Algoritmo.} (i) Definir uma versão sem caso base e capturar a
+exceção de recursão. (ii) Definir \texttt{fat\_rec} com caso base.
+(iii) Testar o Passo Base e o contrato para $k=0,\dots,299$.
+(iv) Comparar com \texttt{math.factorial} para $n=0,\dots,300$.
+
+\medskip
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+import math
+
+def fat_sem_base(n):
+    return n * fat_sem_base(n - 1)
+
+def fat_rec(n):
+    if n == 0:
+        return 1
+    return n * fat_rec(n - 1)
+
+try:
+    fat_sem_base(5)
+    resultado_sem_base = "terminou"
+except RecursionError:
+    resultado_sem_base = "RecursionError"
+
+base_ok = fat_rec(0) == 1
+contrato_ok = all(fat_rec(k + 1) == (k + 1) * fat_rec(k)
+                  for k in range(0, 300))
+confere = all(fat_rec(n) == math.factorial(n)
+              for n in range(0, 301))
+
+print("sem caso base:", resultado_sem_base)
+print("base fat_rec(0) == 1:", base_ok)
+print("contrato do passo (k de 0 a 299):", contrato_ok)
+print("confere com math.factorial (n de 0 a 300):", confere)
+print("fat_rec(10) =", fat_rec(10))
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 148 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}[language=Python]
+sem caso base: RecursionError
+base fat_rec(0) == 1: True
+contrato do passo (k de 0 a 299): True
+confere com math.factorial (n de 0 a 300): True
+fat_rec(10) = 3628800
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Sem condição de parada, cada chamada
+gera outra e a pilha de chamadas se esgota: o interpretador interrompe
+a execução com \texttt{RecursionError}, a forma em Python do
+\textit{Stack Overflow}. Com o caso base, as quatro verificações
+passam. A terceira linha testa, para $300$ valores de $k$, exatamente a
+implicação que o Passo Indutivo demonstra para todos.
+
+\medskip
+\textbf{Complexidade (Big-O).} Uma chamada \texttt{fat\_rec(k)} faz $k$
+multiplicações de inteiros de precisão arbitrária e usa profundidade
+de pilha $O(k)$. A verificação do contrato para $k<K$ custa
+$O(K^{2})$ multiplicações, a menos do custo de cada uma.
+
+\medskip
+\textbf{Reflexão.} A computação aqui é evidência, e não prova: ela
+cobre $k\le 300$, limitada também pelo limite de recursão do
+interpretador (por padrão, cerca de mil chamadas). A prova do
+Exemplo 434 cobre todo $k\ge 0$. Para reduzir o uso de pilha, pode-se
+reescrever \texttt{fat\_rec} com um laço, e a correção desse laço será
+justificada por um invariante provado por indução.
+\end{computationalbox}
+
+Com a estrutura em três partes, o Princípio da Indução Finita e o
+protocolo de quatro etapas estabelecidos, o módulo está pronto para
+aplicar o método a afirmações concretas, nas quais o Passo Indutivo
+exigirá manipulação algébrica real sobre a Hipótese de Indução.
+
+\makeatletter
+\ifdefined\teoremabox\else
+  \newtcolorbox{tbx@com}[2]{colback=gray!5!white,colframe=black!65,fonttitle=\bfseries,title={Teorema #1: #2}}
+  \newtcolorbox{tbx@sem}{colback=white,colframe=black!45}
+  \newenvironment{teoremabox}[2]{%
+    \ifnum#1=0
+      \def\tbx@bgn{\begin{tbx@sem}}\def\tbx@fin{\end{tbx@sem}}%
+    \else
+      \def\tbx@bgn{\begin{tbx@com}{#1}{#2}}\def\tbx@fin{\end{tbx@com}}%
+    \fi
+    \tbx@bgn}{\tbx@fin}
+\fi
+\providecommand{\fimprova}{\hfill\rule{1ex}{1ex}}
+\makeatother
+
+\subsection{Dedução: Por Que a Indução é Válida?}
+\label{sec:ch6-m3-deducao}
+
+Até aqui o Princípio da Indução Finita (Teorema 110) foi usado como ferramenta pronta: aprendemos a montar a prova pelo protocolo da Definição 137 e a reconhecer suas duas falhas clássicas. Resta a pergunta que todo estudante cuidadoso faz: por que uma cadeia de implicações, verificada uma única vez de forma genérica, cobre infinitos inteiros? A Demonstração 115 já respondeu de forma compacta, apoiando-se na Boa Ordenação sem enunciá-la com rigor. Nesta seção fazemos três coisas: enunciamos a Boa Ordenação como axioma, isolamos a ferramenta lógica que ela viabiliza (o menor contraexemplo) e refazemos a prova de modo a enxergar em que ponto exato cada hipótese é consumida.
+
+\subsubsection*{O Princípio da Boa Ordenação}
+
+\begin{teoremabox}{111}{Princípio da Boa Ordenação (axioma)}
+Todo subconjunto não vazio de $\mathbb{Z}^+$ possui um menor elemento.
+\end{teoremabox}
+
+A indução não é um ato de fé: é consequência desta propriedade da ordem dos inteiros positivos. Por translação ($n\mapsto n-b+1$), a mesma propriedade vale para qualquer conjunto não vazio de inteiros maiores ou iguais a um inteiro fixo $b$, que é o caso de todas as proposições $P(n)$ com $n\ge b$.
+
+\textbf{Interpretação computacional.} A Boa Ordenação garante que toda sequência estritamente decrescente de inteiros positivos é finita. É a base das provas de terminação de laços e de recursões: se uma quantidade inteira positiva diminui a cada iteração, o laço para. A propriedade é específica de $\mathbb{Z}^+$: em $\mathbb{Q}^+$ não há menor elemento, pois para todo $q>0$ vale $q/2<q$, e a divisão sucessiva por 2 nunca termina.
+
+\begin{definitionbox}{Definição 138: Conjunto de Falhas e Menor Contraexemplo}
+Seja $P(n)$ uma proposição sobre inteiros $n\ge b$. O \textbf{conjunto de falhas} de $P$ é
+\[
+  S_P=\{\,n\in\mathbb{Z} : n\ge b \text{ e } P(n) \text{ é falsa}\,\}.
+\]
+Se $S_P\neq\emptyset$, o menor elemento $m$ de $S_P$ (que existe pela Boa Ordenação) é o \textbf{menor contraexemplo} de $P$. Por construção, $P(m)$ é falsa e $P(j)$ é verdadeira para todo $j$ com $b\le j<m$.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Procurar o menor contraexemplo é uma busca linear que devolve o primeiro $n$ em que o teste falha. O que a Boa Ordenação acrescenta é a garantia de que, se existe alguma falha em um universo infinito, essa busca a encontra em tempo finito.
+
+\begin{warningbox}{Indução e Boa Ordenação São Equivalentes}
+Admitir o Princípio da Indução como axioma permite demonstrar a Boa Ordenação, e vice-versa. Adotamos a Boa Ordenação como ponto de partida por ser a mais intuitiva: um conjunto não vazio de inteiros positivos tem um primeiro elemento. A equivalência não será demonstrada aqui.
+\end{warningbox}
+
+\subsubsection*{Demonstração Didática 116: Validade da Indução pelo Menor Contraexemplo}
+
+\textbf{1. O que queremos provar?} Sejam $b$ um inteiro e $P(n)$ uma proposição sobre $n\ge b$. Se (i) $P(b)$ é verdadeira e (ii) para todo $k\ge b$ vale $P(k)\implies P(k+1)$, então $P(n)$ é verdadeira para todo $n\ge b$. É o Teorema 110, agora com base $b$ arbitrária.
+
+\textbf{2. Qual a estratégia?} Prova por contradição pelo menor contraexemplo. Supomos que o conjunto de falhas é não vazio, extraímos seu menor elemento $m$ e mostramos que (i) elimina a possibilidade $m=b$, enquanto (ii) elimina a possibilidade $m>b$. Esta demonstração reorganiza a Demonstração 115 em dois casos exaustivos.
+
+\textbf{3. Fatos utilizados.} A Boa Ordenação (Teorema 111); a Definição 138; o Modus Ponens (se $A$ e $A\implies B$ são verdadeiras, então $B$ é verdadeira); e o fato de que, se $m>b$ são inteiros, então $m-1\ge b$.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+Suponha que (i) e (ii) valem e, por absurdo, que $S_P\neq\emptyset$. Pela Boa Ordenação, $S_P$ possui um menor elemento $m\ge b$. Então $P(m)$ é falsa e $P(j)$ é verdadeira para todo $j$ com $b\le j<m$.
+
+\emph{Caso 1: $m=b$.} Então $P(b)$ é falsa, o que contradiz (i).
+
+\emph{Caso 2: $m>b$.} Então $k=m-1$ satisfaz $k\ge b$ e $k<m$, logo $k\notin S_P$, isto é, $P(m-1)$ é verdadeira. Por (ii) aplicada a $k=m-1$, vale $P(m-1)\implies P(m)$ e, pelo Modus Ponens, $P(m)$ é verdadeira. Isso contradiz $m\in S_P$.
+
+Como $m\ge b$, os dois casos esgotam as possibilidades e ambos levam a uma contradição. Logo $S_P=\emptyset$, ou seja, $P(n)$ é verdadeira para todo $n\ge b$. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona?} Uma falha precisaria ter um primeiro instante. Esse primeiro instante ou é a própria base, que o Passo Base veda, ou é precedido por um sucesso, e então o Passo Indutivo seria violado exatamente na transição do sucesso para a falha. A Boa Ordenação garante que o primeiro instante existe; sem ela, poderia haver falhas sem primeira falha. A Tabela~\ref{tab:ch6-m3-consumo} mostra o que sobra quando se remove cada hipótese, e a Figura~\ref{fig:ch6-m3-menor} ilustra a estrutura da prova.
+
+\textbf{6. Onde aparece na Computação?} Em toda prova de terminação e de corretude de recursões e laços, em que se escolhe uma quantidade inteira que decresce e se invoca a Boa Ordenação, e na depuração por bissecção, que procura o primeiro commit ou a primeira entrada em que uma propriedade deixa de valer.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[circle,draw,fill=green!25,minimum size=10mm] (a) at (0,0) {$b$};
+  \node[circle,draw,fill=green!25,minimum size=10mm] (b1) at (2.4,0) {$b+1$};
+  \node at (4.6,0) {$\cdots$};
+  \node[circle,draw,fill=green!25,minimum size=10mm] (c) at (6.8,0) {$m-1$};
+  \node[circle,draw,fill=red!30,minimum size=10mm] (d) at (9.2,0) {$m$};
+  \draw[->] (0.55,0) -- (1.85,0);
+  \draw[->] (2.95,0) -- (4.0,0);
+  \draw[->] (5.2,0) -- (6.2,0);
+  \draw[->,thick,red!70!black] (7.4,0) -- (8.6,0);
+  \node[font=\footnotesize,text width=3cm,align=center] at (8.0,1.1) {o passo forçaria $P(m)$};
+  \node[font=\footnotesize,text width=2.2cm,align=center] at (0,-1.2) {$P(b)$ verdadeira (Passo Base)};
+  \node[font=\footnotesize,text width=2.2cm,align=center] at (6.8,-1.2) {$P(m-1)$ verdadeira};
+  \node[font=\footnotesize,text width=2.2cm,align=center] at (9.2,-1.2) {$P(m)$ falsa};
+  \node[font=\footnotesize,red!70!black] at (8.0,-2.3) {contradição: o passo $P(m-1)\implies P(m)$ foi provado};
+\end{tikzpicture}
+\caption{Estrutura do argumento do menor contraexemplo: o primeiro ponto de falha $m$ não pode ser a base e não pode vir depois de um sucesso.}
+\label{fig:ch6-m3-menor}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{O que sobra no menor contraexemplo quando uma hipótese é removida.}
+\label{tab:ch6-m3-consumo}
+\begin{tabular}{@{}p{3.4cm}p{5.6cm}p{4.6cm}@{}}
+\toprule
+Hipótese removida & Caso que deixa de ser vedado & Onde aparece \\
+\midrule
+Passo Base & Caso 1: $m=b$ com $P(b)$ falsa & Exemplo 432 \\
+Passo Indutivo & Caso 2: $P(m-1)$ verdadeira e $P(m)$ falsa & Exemplos 433 e 435 \\
+As duas & Ambos os casos permanecem possíveis & nenhuma conclusão \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{examplebox}{Exemplo 435: O Menor Contraexemplo Aponta o Passo que Falha}
+Considere $P(n)$: $2^n>n^2$, com $b=1$. O Passo Base vale, pois $2^1=2>1=1^2$. Mas $P(2)$ é falsa ($4>4$ não vale), e também $P(3)$ ($8>9$) e $P(4)$ ($16>16$). Logo $S_P=\{2,3,4\}$ e o menor contraexemplo é $m=2$. Como $m>b$, estamos no Caso 2: $P(m-1)=P(1)$ é verdadeira e $P(1)\implies P(2)$ falha. O menor contraexemplo não apenas prova que a indução não se aplica: ele localiza o passo $k=1$ que quebra a cadeia.
+\end{examplebox}
+
+\begin{computationalbox}{Bloco Computacional 149: Caça ao Menor Contraexemplo}
+\textbf{Problema.} Dada uma propriedade $P$ e uma base $b$, descobrir até um limite $L$ onde a indução falharia.
+
+\textbf{Modelagem Matemática.} $S_P=\{n: b\le n\le L,\ \neg P(n)\}$ e $F=\{k: b\le k<L,\ P(k)\wedge\neg P(k+1)\}$ (passos que falham). A dicotomia da Demonstração Didática 116 afirma que, se $S_P\neq\emptyset$ com mínimo $m$, então $m=b$ (a base falha) ou $m-1\in F$.
+
+\textbf{Algoritmo.} (1) Avaliar $P(b)$. (2) Varrer $[b,L]$ coletando $S_P$ e $F$. (3) Tomar o primeiro elemento de $S_P$. (4) Conferir a dicotomia.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def prop_exp(n):
+    return 2 ** n > n ** 2
+
+def prop_par(n):
+    return (n * (n + 1)) % 2 == 0
+
+def analisar(P, b, limite):
+    base_vale = P(b)
+    passos_falhos = [k for k in range(b, limite)
+                     if P(k) and not P(k + 1)]
+    conjunto_falhas = [n for n in range(b, limite + 1)
+                       if not P(n)]
+    menor = conjunto_falhas[0] if conjunto_falhas else None
+    if menor is None:
+        dicotomia = True
+    elif menor == b:
+        dicotomia = not base_vale
+    else:
+        dicotomia = (menor - 1) in passos_falhos
+    return base_vale, passos_falhos, conjunto_falhas, menor, dicotomia
+
+casos = [("2^n > n^2, b = 1", prop_exp, 1),
+         ("2^n > n^2, b = 5", prop_exp, 5),
+         ("n(n+1) par, b = 1", prop_par, 1)]
+for nome, P, b in casos:
+    base_vale, passos, falhas_p, menor, dic = analisar(P, b, 60)
+    print(nome)
+    print("  base vale:", base_vale)
+    print("  passos que falham (k):", passos)
+    print("  conjunto de falhas:", falhas_p)
+    print("  menor contraexemplo:", menor)
+    print("  dicotomia da prova:", dic)
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 149 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+2^n > n^2, b = 1
+  base vale: True
+  passos que falham (k): [1]
+  conjunto de falhas: [2, 3, 4]
+  menor contraexemplo: 2
+  dicotomia da prova: True
+2^n > n^2, b = 5
+  base vale: True
+  passos que falham (k): []
+  conjunto de falhas: []
+  menor contraexemplo: None
+  dicotomia da prova: True
+n(n+1) par, b = 1
+  base vale: True
+  passos que falham (k): []
+  conjunto de falhas: []
+  menor contraexemplo: None
+  dicotomia da prova: True
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Com $b=1$, o menor contraexemplo é $m=2$ e o único passo que falha é $k=1=m-1$, exatamente como prevê o Caso 2. Com $b=5$ e com a propriedade de paridade de $n(n+1)$, não há falhas nem passos que falham até $L=60$. Isso é compatível com a validade da indução, mas é evidência até o limite testado, não prova.
+
+\textbf{Complexidade (Big-O).} São $O(L)$ avaliações de $P$ em cada varredura. Aqui $2^n$ tem $n$ bits, de modo que o custo em operações sobre bits cresce a um fator adicional da ordem de $L$.
+
+\textbf{Reflexão.} $P(k)$ é avaliada duas vezes por $k$. Armazenar os valores em uma lista, calculada uma única vez, reduz o trabalho pela metade sem mudar a ordem de crescimento. Note que o Bloco 149 apenas sugere onde a indução funciona; só uma demonstração com o protocolo da Definição 137 garante isso.
+\end{computationalbox}
+
+\subsection{Exemplos Matemáticos: O Protocolo em Ação}
+\label{sec:ch6-m3-exemplos}
+
+Com o protocolo (Definição 137) e sua validade (Teorema 110 e Demonstração Didática 116) em mãos, aplicamos o método a quatro resultados clássicos, em ordem crescente de sutileza: uma soma, uma soma já deduzida por outro método, uma desigualdade e uma divisibilidade. Para cada um seguimos os quatro níveis: exemplo numérico pequeno, visualização, experimento em Python e aplicação em Computação.
+
+\begin{warningbox}{Indução Certifica e Não Descobre}
+A indução parte de uma fórmula já conhecida e a verifica para todo $n$. Ela não produz a fórmula. A descoberta vem de outras técnicas, como o emparelhamento do Módulo 1 e a telescopagem do Módulo 2; a indução entra depois, como certificado independente.
+\end{warningbox}
+
+\subsubsection*{Exemplo Matemático 1: A Soma dos Ímpares}
+
+\begin{teoremabox}{112}{Soma dos Ímpares (Maurolico)}
+Para todo inteiro $n\ge1$:
+\[
+  1+3+5+\dots+(2n-1)=\sum_{i=1}^{n}(2i-1)=n^2.
+\]
+\end{teoremabox}
+
+\textbf{Verificação numérica.} Para $n=4$: $1+3+5+7=16=4^2$. O $k$-ésimo ímpar é $2k-1$, e o ímpar seguinte ao $k$-ésimo é $2(k+1)-1=2k+1$. A prova por indução deste resultado é atribuída a Maurolico, em obra publicada em 1575 (veja a Seção~\ref{sec:ch6-m3-conceitos}).
+
+\subsubsection*{Demonstração Didática 117: Soma dos Primeiros Ímpares}
+
+\textbf{1. O que queremos provar?} $P(n)$: $1+3+\dots+(2n-1)=n^2$, para todo $n\ge1$.
+
+\textbf{2. Qual a estratégia?} Indução com o protocolo de quatro etapas da Definição 137: base $b=1$; no passo, separar a última parcela e usar a Hipótese de Indução para o restante.
+
+\textbf{3. Fatos utilizados.} O $(k+1)$-ésimo ímpar é $2k+1$; o quadrado da soma $(k+1)^2=k^2+2k+1$; o Teorema 110.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+\emph{Passo Base ($n=1$).} O primeiro ímpar é $1$ e $1^2=1$. Logo $P(1)$ é verdadeira.
+
+\emph{Hipótese de Indução.} Seja $k\ge1$ um inteiro fixo e arbitrário e assuma $P(k)$: $1+3+\dots+(2k-1)=k^2$.
+
+\emph{Passo Indutivo.} A soma até o $(k+1)$-ésimo ímpar, que é $2k+1$, é
+\begin{align*}
+  \underbrace{1+3+\dots+(2k-1)}_{=\,k^2\ \text{(pela HI)}}+(2k+1)
+    &= k^2+2k+1\\
+    &= (k+1)^2.
+\end{align*}
+O lado esquerdo tomou exatamente a forma de $P(k+1)$. Isto completa a indução: pelo Teorema 110, $P(n)$ vale para todo inteiro $n\ge1$. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona?} A Hipótese de Indução converte a soma longa em um único termo $k^2$, e a álgebra restante reconhece o quadrado perfeito $(k+1)^2$. A Figura~\ref{fig:ch6-m3-gnomon} mostra a mesma passagem geometricamente.
+
+\textbf{6. Onde aparece na Computação?} Na contagem incremental de quadrados e em laços cujo corpo soma termos em progressão aritmética (Exemplo 437).
+
+\begin{examplebox}{Exemplo 436: Os Ímpares como Camadas em L}
+Cada ímpar $2k-1$ é o número de quadradinhos que se acrescenta a um quadrado $(k-1)\times(k-1)$ para formá-lo em $k\times k$: uma camada em forma de L com $(k-1)+(k-1)+1$ quadradinhos. A Figura~\ref{fig:ch6-m3-gnomon} mostra $n=4$.
+\end{examplebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \foreach \kk/\pct in {1/15,2/30,3/45,4/60} {
+    \fill[blue!\pct] (\kk-1,0) -- (\kk,0) -- (\kk,\kk) -- (0,\kk) -- (0,\kk-1) -- (\kk-1,\kk-1) -- cycle;
+  }
+  \draw[step=1,black!40,thin] (0,0) grid (4,4);
+  \foreach \kk in {1,2,3,4} {
+    \draw[thick] (0,0) rectangle (\kk,\kk);
+  }
+  \foreach \kk/\pct in {1/15,2/30,3/45,4/60} {
+    \pgfmathtruncatemacro{\valimp}{2*\kk-1}
+    \fill[blue!\pct] (4.3,\kk-0.8) rectangle (4.6,\kk-0.5);
+    \node[anchor=west,font=\small] at (4.7,\kk-0.65) {camada \kk: $\valimp$ quadradinhos};
+  }
+  \node[font=\small] at (4,-0.6) {$1+3+5+7=16=4^2$};
+\end{tikzpicture}
+\caption{Prova sem palavras da Soma dos Ímpares: cada camada em L completa o próximo quadrado perfeito.}
+\label{fig:ch6-m3-gnomon}
+\end{figure}
+
+\begin{computationalbox}{Bloco Computacional 150: Soma dos Ímpares como Invariante de Laço}
+\textbf{Problema.} Verificar numericamente que a soma dos $n$ primeiros ímpares é $n^2$ e gerar quadrados consecutivos sem multiplicar.
+
+\textbf{Modelagem Matemática.} $S_0=0$ e $S_k=S_{k-1}+(2k-1)$. O invariante é $I(k)$: $S_k=k^2$, o mesmo enunciado do Teorema 112.
+
+\textbf{Algoritmo.} Para $k$ de $1$ até $n$: somar o $k$-ésimo ímpar e testar o invariante. Na segunda parte, manter o próximo ímpar em uma variável que cresce de $2$ em $2$.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def quadrado_por_impares(n):
+    soma = 0
+    invariante_ok = True
+    for k in range(1, n + 1):
+        soma += 2 * k - 1
+        invariante_ok = invariante_ok and (soma == k * k)
+    return soma, invariante_ok
+
+for n in [1, 2, 5, 10, 100, 1000]:
+    soma, ok = quadrado_por_impares(n)
+    print(f"n={n:5d}  soma={soma:8d}  n^2={n * n:8d}  invariante={ok}")
+
+quadrados = []
+q = 0
+impar = 1
+for k in range(1, 11):
+    q += impar
+    quadrados.append(q)
+    impar += 2
+print("quadrados sem multiplicar:", quadrados)
+print("confere com k*k:", quadrados == [k * k for k in range(1, 11)])
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 150 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+n=    1  soma=       1  n^2=       1  invariante=True
+n=    2  soma=       4  n^2=       4  invariante=True
+n=    5  soma=      25  n^2=      25  invariante=True
+n=   10  soma=     100  n^2=     100  invariante=True
+n=  100  soma=   10000  n^2=   10000  invariante=True
+n= 1000  soma= 1000000  n^2= 1000000  invariante=True
+quadrados sem multiplicar: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100]
+confere com k*k: True
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} O invariante é testado a cada iteração, não apenas no final: é a versão executável do Passo Indutivo, que afirma $I(k)\implies I(k+1)$. Para os valores testados nunca falha.
+
+\textbf{Complexidade (Big-O).} $O(n)$ somas, e $O(1)$ de memória.
+
+\textbf{Reflexão.} Para um único quadrado, a multiplicação é mais simples e igualmente rápida. A forma incremental só compensa quando todos os quadrados de uma faixa são necessários e a multiplicação é cara, como em hardware simples. O teste de $n$ valores nunca substitui a demonstração do Teorema 112: ele a corrobora.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 437: Redução de Força e Invariante de Laço}
+Compiladores aplicam a \emph{redução de força}: trocam uma multiplicação dentro de um laço por uma soma incremental. Para gerar $k^2$ em sequência, mantém-se $q$ e o próximo ímpar $d$, com $q\leftarrow q+d$ e $d\leftarrow d+2$. A correção é uma indução sobre o número de iterações. Invariante: após $k$ iterações, $q=k^2$ e $d=2k+1$. Base: $k=0$, $q=0=0^2$ e $d=1$. Passo: se vale para $k$, então $q+d=k^2+2k+1=(k+1)^2$ e $d+2=2(k+1)+1$. Uma prova de invariante de laço é, portanto, uma prova por indução sobre o número de iterações, com o Passo Base na entrada do laço e o Passo Indutivo no corpo.
+\end{examplebox}
+
+\subsubsection*{Exemplo Matemático 2: Certificando a Soma dos Cubos}
+
+No Módulo 2, \emph{deduzimos} por telescopagem uma fórmula para a soma dos cubos. Agora a \emph{certificamos} de forma independente por indução.
+
+\begin{teoremabox}{113}{Soma dos Cubos}
+Para todo inteiro $n\ge1$:
+\[
+  \sum_{i=1}^{n} i^3=\left(\frac{n(n+1)}{2}\right)^2.
+\]
+\end{teoremabox}
+
+\textbf{Verificação numérica.} Para $n=3$: $1+8+27=36=6^2$ e $\frac{3\cdot4}{2}=6$. Pela fórmula de Gauss do Módulo 1, o lado direito é o quadrado da soma $1+2+\dots+n$: a soma dos cubos coincide com o quadrado da soma dos naturais.
+
+\subsubsection*{Demonstração Didática 118: Soma dos Cubos}
+
+\textbf{1. O que queremos provar?} $P(n)$: $\sum_{i=1}^{n} i^3=\left(\frac{n(n+1)}{2}\right)^2$, para todo $n\ge1$.
+
+\textbf{2. Qual a estratégia?} Indução com base $b=1$. No passo, destacar a última parcela $(k+1)^3$, aplicar a HI ao restante e colocar $(k+1)^2$ em evidência.
+
+\textbf{3. Fatos utilizados.} A HI; a fatoração $(k+1)^3=(k+1)^2(k+1)$; e o quadrado perfeito $k^2+4k+4=(k+2)^2$.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+\emph{Passo Base ($n=1$).} O lado esquerdo é $1^3=1$ e o direito é $\left(\frac{1\cdot2}{2}\right)^2=1$. Logo $P(1)$ é verdadeira.
+
+\emph{Hipótese de Indução.} Seja $k\ge1$ fixo e arbitrário e assuma $\sum_{i=1}^{k} i^3=\left(\frac{k(k+1)}{2}\right)^2$.
+
+\emph{Passo Indutivo.} Temos
+\begin{align*}
+  \sum_{i=1}^{k+1} i^3
+    &= \left(\frac{k(k+1)}{2}\right)^2+(k+1)^3 &&\text{(pela HI)}\\
+    &= (k+1)^2\left[\frac{k^2}{4}+(k+1)\right]\\
+    &= (k+1)^2\cdot\frac{k^2+4k+4}{4}\\
+    &= (k+1)^2\cdot\frac{(k+2)^2}{4}
+     = \left(\frac{(k+1)(k+2)}{2}\right)^2.
+\end{align*}
+Como $(k+1)+1=k+2$, este é exatamente $P(k+1)$. Isto completa a indução. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona?} Duas técnicas muito diferentes, telescopagem e indução, chegam à mesma fórmula. A indução, além disso, garante que ela vale para todo $n$, e não apenas para os casos testados.
+
+\textbf{6. Onde aparece na Computação?} Na contagem de iterações de laços aninhados cujos limites dependem do contador externo (Exemplo 438).
+
+\begin{computationalbox}{Bloco Computacional 151: Custo de Laços Aninhados e a Soma dos Cubos}
+\textbf{Problema.} Contar as iterações de um laço externo em $i$ com três laços internos de $i$ passos cada e compará-las com a fórmula do Teorema 113.
+
+\textbf{Modelagem Matemática.} Para cada $i$, o corpo executa $i\cdot i\cdot i=i^3$ vezes. O total é $\sum_{i=1}^{n} i^3$, que o Teorema 113 iguala a $\left(\frac{n(n+1)}{2}\right)^2$.
+
+\textbf{Algoritmo.} Executar os quatro laços com um contador; calcular a forma fechada e a soma direta dos cubos; comparar.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def custo_lacos(n):
+    contador = 0
+    for i in range(1, n + 1):
+        for u in range(i):
+            for v in range(i):
+                for w in range(i):
+                    contador += 1
+    return contador
+
+def forma_fechada(n):
+    return (n * (n + 1) // 2) ** 2
+
+print(" n   contador   fechada   soma i^3")
+for n in [1, 2, 3, 4, 5, 10, 20]:
+    cont = custo_lacos(n)
+    fech = forma_fechada(n)
+    soma_c = sum(i ** 3 for i in range(1, n + 1))
+    print(f"{n:2d}  {cont:9d}  {fech:8d}  {soma_c:9d}")
+print("razao fechada / n^4 em n=1000:", forma_fechada(1000) / 1000 ** 4)
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 151 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+ n   contador   fechada   soma i^3
+ 1          1         1          1
+ 2          9         9          9
+ 3         36        36         36
+ 4        100       100        100
+ 5        225       225        225
+10       3025      3025       3025
+20      44100     44100      44100
+razao fechada / n^4 em n=1000: 0.25050025
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} As três colunas coincidem em todos os $n$ testados: a contagem por força bruta, a forma fechada e a soma direta. A razão final, próxima de $0{,}25$, antecipa o comportamento assintótico $\frac{n^4}{4}$.
+
+\textbf{Complexidade (Big-O).} A função \texttt{custo\_lacos} executa exatamente $\left(\frac{n(n+1)}{2}\right)^2\in\Theta(n^4)$ iterações do corpo; a forma fechada custa $O(1)$.
+
+\textbf{Reflexão.} Contar iterações é caro; a forma fechada, certificada pelo Teorema 113, responde sem executar o laço. Esse é o uso prático da indução na análise de algoritmos.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 438: Análise de Laços Aninhados}
+O laço do Bloco 151 executa $\left(\frac{n(n+1)}{2}\right)^2=\frac{n^2(n+1)^2}{4}$ iterações. Como $(n+1)^2\ge n^2$, esse valor é pelo menos $\frac{n^4}{4}$. Como $(n+1)^2\le 4n^2$ para $n\ge1$, ele é no máximo $n^4$. Portanto o custo é $\Theta(n^4)$, e o fator $0{,}2505$ observado no Bloco 151 está dentro da faixa $\left[\frac14,1\right]$.
+\end{examplebox}
+
+\subsubsection*{Exemplo Matemático 3: A Desigualdade de Bernoulli}
+
+\begin{teoremabox}{114}{Desigualdade de Bernoulli}
+Para todo real $x\ge-1$ e todo inteiro $n\ge1$:
+\[
+  (1+x)^n\ge 1+nx.
+\]
+\end{teoremabox}
+
+\textbf{Verificação numérica.} Com $x=\frac12$ e $n=3$: $\left(\frac32\right)^3=3{,}375\ge 1+3\cdot\frac12=2{,}5$. Com $x=-\frac12$ e $n=3$: $0{,}125\ge 1-1{,}5=-0{,}5$.
+
+\subsubsection*{Demonstração Didática 119: Desigualdade de Bernoulli}
+
+\textbf{1. O que queremos provar?} Fixado um real $x\ge-1$ qualquer, $P(n)$: $(1+x)^n\ge 1+nx$ vale para todo $n\ge1$. A indução corre sobre $n$; $x$ permanece fixo.
+
+\textbf{2. Qual a estratégia?} Indução com base $b=1$. No passo, escrever $(1+x)^{k+1}=(1+x)(1+x)^k$, aplicar a HI e multiplicar a desigualdade por $1+x$.
+
+\textbf{3. Fatos utilizados.} Multiplicar ambos os lados de uma desigualdade por um número \emph{não negativo} preserva o sentido; $1+x\ge0$, pela hipótese $x\ge-1$; e $kx^2\ge0$.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+\emph{Passo Base ($n=1$).} $(1+x)^1=1+x=1+1\cdot x$. Logo $P(1)$ é verdadeira.
+
+\emph{Hipótese de Indução.} Seja $k\ge1$ fixo e arbitrário e assuma $(1+x)^k\ge 1+kx$.
+
+\emph{Passo Indutivo.} Provamos $(1+x)^{k+1}\ge 1+(k+1)x$:
+\begin{align*}
+  (1+x)^{k+1} &= (1+x)(1+x)^k\\
+    &\ge (1+x)(1+kx) &&\text{(HI, multiplicando por $1+x\ge0$)}\\
+    &= 1+x+kx+kx^2\\
+    &= 1+(k+1)x+kx^2\\
+    &\ge 1+(k+1)x &&\text{(pois $kx^2\ge0$).}
+\end{align*}
+Isto prova $P(k+1)$ e completa a indução. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona?} A hipótese $x\ge-1$ é consumida em um único ponto: a multiplicação por $1+x$ só preserva o sentido da desigualdade porque $1+x\ge0$. Sem ela o enunciado pode falhar. Por exemplo, para $x=-6$ e $n=3$, $(1+x)^3=-125<-17=1+nx$; veja o Bloco 152.
+
+\textbf{6. Onde aparece na Computação?} Em cotas de probabilidade e de erro acumulado (Exemplo 440).
+
+\begin{examplebox}{Exemplo 439: O Gráfico da Desigualdade}
+A Figura~\ref{fig:ch6-m3-bernoulli} mostra, para $n=3$, a curva $(1+x)^3$ e a reta $1+3x$. A reta toca a curva em $x=0$ e fica abaixo dela no restante do intervalo $x\ge-1$.
+\end{examplebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=2.4cm,y=0.28cm]
+  \draw[->] (-1.2,0) -- (1.8,0) node[right] {$x$};
+  \draw[->] (0,-3) -- (0,17) node[above] {$y$};
+  \draw[dashed,black!50] (-1,-3) -- (-1,17);
+  \node[font=\footnotesize,black!60] at (-1,-4.5) {$x=-1$};
+  \draw[thick,blue!70!black,smooth] plot[domain=-1:1.5,samples=40] (\x,{(1+\x)^3});
+  \draw[thick,red!70!black] (-1,-2) -- (1.5,5.5);
+  \node[font=\small,blue!70!black,anchor=east] at (1.4,13) {$(1+x)^3$};
+  \node[font=\small,red!70!black,anchor=north west] at (1.5,5.5) {$1+3x$};
+\end{tikzpicture}
+\caption{Desigualdade de Bernoulli para $n=3$: a reta $1+3x$ nunca ultrapassa $(1+x)^3$ quando $x\ge-1$.}
+\label{fig:ch6-m3-bernoulli}
+\end{figure}
+
+\begin{computationalbox}{Bloco Computacional 152: Testando a Desigualdade de Bernoulli}
+\textbf{Problema.} Verificar a desigualdade em uma grade de valores de $x$ e $n$, exibir violações fora da hipótese $x\ge-1$ e aplicar a cota ao cálculo de confiabilidade.
+
+\textbf{Modelagem Matemática.} Seja $V=\{(x,n): (1+x)^n<1+nx\}$. O Teorema 114 afirma que $V$ não contém nenhum par com $x\ge-1$. Para a confiabilidade, com $x=-p$ e $p\in[0,1]$, a cota é $(1-p)^n\ge 1-np$.
+
+\textbf{Algoritmo.} Usar frações exatas (\texttt{Fraction}) para evitar erro de ponto flutuante; coletar violações dentro e fora da hipótese; tabular $(1-p)^n$ e $1-np$ para $p=\frac1{100}$.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+from fractions import Fraction
+
+def bernoulli_vale(x, n):
+    return (1 + x) ** n >= 1 + n * x
+
+xs = [Fraction(j, 4) for j in range(-4, 13)]
+viol_ok = [(x, n) for x in xs for n in range(1, 31)
+           if not bernoulli_vale(x, n)]
+print("violacoes com x >= -1:", len(viol_ok))
+
+fora = [(x, n) for x in range(-6, -1) for n in range(1, 6)
+        if not bernoulli_vale(x, n)]
+print("violacoes com x < -1 (primeiras):", fora[:4])
+
+p_falha = Fraction(1, 100)
+print("  n   (1-p)^n   1-n*p")
+for n in [5, 10, 20, 50, 100]:
+    exato = (1 - p_falha) ** n
+    cota = 1 - n * p_falha
+    print(f"{n:3d}   {float(exato):.6f}  {float(cota):.2f}  {exato >= cota}")
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 152 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+violacoes com x >= -1: 0
+violacoes com x < -1 (primeiras): [(-6, 3), (-6, 5), (-5, 3), (-5, 5)]
+  n   (1-p)^n   1-n*p
+  5   0.950990  0.95  True
+ 10   0.904382  0.90  True
+ 20   0.817907  0.80  True
+ 50   0.605006  0.50  True
+100   0.366032  0.00  True
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Na grade com $x\ge-1$ não há violações, como prevê o Teorema 114. Fora da hipótese, os primeiros contraexemplos listados são $(x,n)=(-6,3)$, $(-6,5)$, $(-5,3)$ e $(-5,5)$. A cota $1-np$ é boa quando $np$ é pequeno e fica trivial (zero ou negativa) quando $np\ge1$.
+
+\textbf{Complexidade (Big-O).} $O(|xs|\cdot 30)$ avaliações exatas; as frações crescem em tamanho com $n$, de modo que o custo por avaliação não é constante.
+
+\textbf{Reflexão.} Frações exatas evitam que arredondamentos de ponto flutuante criem ou escondam violações. O limite do experimento é o de sempre: uma grade finita corrobora, mas só a prova cobre todos os reais $x\ge-1$.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 440: Confiabilidade e Juros Compostos}
+Suponha $n$ componentes independentes, cada um falhando com probabilidade $p\in[0,1]$. Com $x=-p\ge-1$, o Teorema 114 dá $(1-p)^n\ge 1-np$: a probabilidade de que todos funcionem é pelo menos $1-np$, equivalente à cota da união para as falhas. Para $p=\frac1{100}$ e $n=10$, a cota garante $0{,}90$ e o valor exato é $0{,}904382$ (Bloco 152). Para $x=r\ge0$, obtém-se $(1+r)^n\ge1+nr$: a capitalização composta rende pelo menos o que a simples.
+\end{examplebox}
+
+\begin{warningbox}{O Que Bernoulli Não Prova}
+A cota $(1+x)^n\ge 1+nx$ é uma cota inferior \emph{linear}. Com $x>0$ ela mostra que $(1+x)^n$ é ilimitada, mas não que cresce exponencialmente: de $(1{,}01)^n\ge 1+0{,}01n$ não se conclui nada além de crescimento ilimitado. Provas de que um algoritmo é $\Omega(c^n)$ fazem a indução diretamente sobre a recorrência do custo.
+\end{warningbox}
+
+\subsubsection*{Exemplo Matemático 4: Divisibilidade por 3}
+
+\begin{teoremabox}{115}{Divisibilidade de n ao Cubo Menos n por 3}
+Para todo inteiro $n\ge0$, $3\mid (n^3-n)$.
+\end{teoremabox}
+
+\textbf{Verificação numérica.} $n=4$: $64-4=60=3\cdot20$. $n=5$: $125-5=120=3\cdot40$.
+
+\subsubsection*{Demonstração Didática 120: Divisibilidade de n ao Cubo Menos n por 3}
+
+\textbf{1. O que queremos provar?} $P(n)$: $n^3-n=3q$ para algum inteiro $q$, para todo $n\ge0$.
+
+\textbf{2. Qual a estratégia?} Indução com base $b=0$. No passo, expandir $(k+1)^3-(k+1)$, isolar $k^3-k$ e aplicar a HI.
+
+\textbf{3. Fatos utilizados.} O binômio $(k+1)^3=k^3+3k^2+3k+1$; a definição de divisibilidade ($3\mid a$ se $a=3q$ com $q$ inteiro); e o fato de que somas e produtos de inteiros são inteiros.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+\emph{Passo Base ($n=0$).} $0^3-0=0=3\cdot0$. Logo $P(0)$ é verdadeira.
+
+\emph{Hipótese de Indução.} Seja $k\ge0$ fixo e arbitrário e assuma $k^3-k=3m$ para algum inteiro $m$.
+
+\emph{Passo Indutivo.}
+\begin{align*}
+  (k+1)^3-(k+1) &= k^3+3k^2+3k+1-k-1\\
+    &= (k^3-k)+3k^2+3k\\
+    &= 3m+3k^2+3k &&\text{(pela HI)}\\
+    &= 3(m+k^2+k).
+\end{align*}
+Como $m+k^2+k$ é inteiro, $3\mid\big((k+1)^3-(k+1)\big)$. Isto completa a indução. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona?} O termo restante, $3k^2+3k$, já é múltiplo de 3 por construção, então toda a dificuldade é transferida para $k^3-k$, que a HI controla. Há também uma prova alternativa, por casos (técnica do Capítulo 3): $n^3-n=(n-1)n(n+1)$ é um produto de três inteiros consecutivos, e um deles é múltiplo de 3.
+
+\textbf{6. Onde aparece na Computação?} Na aritmética modular, como caso $p=3$ do Pequeno Teorema de Fermat (Exemplo 442).
+
+\begin{examplebox}{Exemplo 441: O Que Acontece Módulo 3}
+Como $3\mid(n^3-n)$, vale $n^3\equiv n\pmod 3$: cubar não altera o resto da divisão por 3. Como o resto de $n^3$ depende apenas do resto de $n$, basta conferir os três restos possíveis. A Figura~\ref{fig:ch6-m3-mod3} resume a situação.
+\end{examplebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[anchor=east] at (-0.8,2) {$n \bmod 3$};
+  \node[anchor=east] at (-0.8,0) {$n^3 \bmod 3$};
+  \foreach \xx/\rr in {0/0,2/1,4/2} {
+    \node[circle,draw,fill=blue!15,minimum size=8mm] at (\xx,2) {\rr};
+    \node[circle,draw,fill=green!20,minimum size=8mm] at (\xx,0) {\rr};
+    \draw[->,thick] (\xx,1.55) -- (\xx,0.45);
+  }
+\end{tikzpicture}
+\caption{Cada resto módulo 3 é levado nele mesmo pela operação de cubar.}
+\label{fig:ch6-m3-mod3}
+\end{figure}
+
+\begin{computationalbox}{Bloco Computacional 153: Divisibilidade e o Teste de Fermat}
+\textbf{Problema.} Verificar $n^3\equiv n\pmod 3$ nos três restos, testar a generalização $p\mid n^p-n$ para primos $p$ e observar o que acontece com divisores compostos.
+
+\textbf{Modelagem Matemática.} Para cada $d$, a propriedade é $Q(d)$: $d\mid n^d-n$ para todo $n$ em uma faixa. O Teorema 115 é $Q(3)$.
+
+\textbf{Algoritmo.} Tabular $r^3\bmod3$; para cada $p$, testar $n\in[0,200)$; para cada $d$ composto, listar os primeiros $n$ que violam.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+print("n mod 3  ->  n^3 mod 3")
+for r in range(3):
+    print(f"  {r}      ->  {(r ** 3) % 3}")
+
+faixa = range(0, 200)
+for p in [2, 3, 5, 7, 11, 13]:
+    ok_primo = all((n ** p - n) % p == 0 for n in faixa)
+    print(f"p={p:2d}: p divide n^p - n para 0<=n<200? {ok_primo}")
+
+for d in [4, 6, 8, 9]:
+    contra_d = [n for n in range(0, 50) if (n ** d - n) % d != 0]
+    print(f"d={d}: primeiros n com falha: {contra_d[:4]}")
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 153 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+n mod 3  ->  n^3 mod 3
+  0      ->  0
+  1      ->  1
+  2      ->  2
+p= 2: p divide n^p - n para 0<=n<200? True
+p= 3: p divide n^p - n para 0<=n<200? True
+p= 5: p divide n^p - n para 0<=n<200? True
+p= 7: p divide n^p - n para 0<=n<200? True
+p=11: p divide n^p - n para 0<=n<200? True
+p=13: p divide n^p - n para 0<=n<200? True
+d=4: primeiros n com falha: [2, 3, 6, 7]
+d=6: primeiros n com falha: [2, 5, 8, 11]
+d=8: primeiros n com falha: [2, 3, 4, 5]
+d=9: primeiros n com falha: [2, 3, 4, 5]
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Os três restos são pontos fixos da operação de cubar. A propriedade vale para todos os primos testados e falha para todos os compostos testados já em $n=2$. Isso sugere que a primalidade é essencial, o que o Pequeno Teorema de Fermat confirma.
+
+\textbf{Complexidade (Big-O).} Para cada $p$, são $200$ avaliações de $n^p$ com inteiros de até $p\log_2 200$ bits, isto é, um custo polinomial em $p$.
+
+\textbf{Reflexão.} Em aplicações reais calcula-se $n^p \bmod p$ por exponenciação modular, sem formar $n^p$. Aqui formamos a potência inteira apenas para manter o experimento transparente.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 442: Do Caso 3 ao Teste de Fermat}
+O Teorema 115 é o caso $p=3$ do \textbf{Pequeno Teorema de Fermat}: se $p$ é primo, então $p\mid n^p-n$ para todo inteiro $n$. Sua contrapositiva é um detector de números compostos: se $n\nmid 2^n-2$, então $n$ é composto. Por exemplo, $4\nmid 2^4-2=14$, logo $4$ é composto. O teste não é conclusivo no outro sentido: há compostos que passam, e $341=11\cdot31$ é o menor pseudoprimo de Fermat de base $2$. A indução também prova o caso geral: de $(k+1)^p\equiv k^p+1\pmod p$, que decorre do teorema binomial porque $p$ divide $\binom{p}{i}$ para $0<i<p$, o passo indutivo tem a mesma forma do caso $p=3$.
+\end{examplebox}
+
+\begin{warningbox}{O Alcance Real do Resultado}
+O Teorema 115 diz que $n^3\equiv n\pmod 3$, nada além. Ele não reduz o custo de exponenciações modulares com módulos grandes, e o módulo do RSA, produto de dois primos, não é primo. O que liga este exemplo à criptografia é a \emph{técnica}: o Pequeno Teorema de Fermat e sua generalização, o Teorema de Euler, sustentam a correção do RSA.
+\end{warningbox}
+
+
+
+\makeatletter
+\ifdefined\teoremabox\else
+  \newtcolorbox{tbx@com}[2]{colback=blue!4!white,colframe=blue!50!black,
+    fonttitle=\bfseries,title={Teorema #1: #2}}
+  \newtcolorbox{tbx@sem}[2]{colback=white,colframe=black!55,boxrule=0.5pt}
+  \newenvironment{teoremabox}[2]{%
+    \ifnum#1=0
+      \def\tbx@bgn{\begin{tbx@sem}{#1}{#2}}%
+      \def\tbx@fin{\end{tbx@sem}}%
+    \else
+      \def\tbx@bgn{\begin{tbx@com}{#1}{#2}}%
+      \def\tbx@fin{\end{tbx@com}}%
+    \fi
+    \tbx@bgn}{\tbx@fin}
+\fi
+\providecommand{\fimprova}{\hfill\rule{1ex}{1ex}}
+\makeatother
+
+%% ====================================================================
+\subsection{Aplicações em Computação: Torneios e Redes de Distribuição}
+\label{sec:ch6-m3-aplicacoes}
+
+Considere o \textit{back-end} de uma plataforma de torneios de
+e-sports, no estilo das usadas em campeonatos de Counter-Strike ou
+League of Legends. Cada torneio tem $2^n$ times inscritos em
+\textbf{eliminação simples}: quem perde uma partida está fora. Antes
+de a primeira partida ser disputada, o sistema precisa pré-alocar no
+banco de dados os registros de partida (\texttt{match}) da grade
+completa (\textit{bracket}). Registros a menos deixam a grade
+incompleta; registros a mais deixam partidas fantasmas, que nunca
+serão jogadas. Qual é o número \textbf{exato}? E, sobretudo, como ter
+certeza de que a resposta vale para qualquer $n$, inclusive para
+torneios grandes demais para serem testados manualmente? Esta seção
+responde com o Princípio da Indução Finita e, depois, repete o método
+em um segundo cenário: a propagação de atualizações em uma rede de
+distribuição de conteúdo (CDN).
+
+\subsubsection*{Modelo do torneio}
+
+Admitimos três hipóteses de modelagem. (M1) Cada partida opõe dois
+times e elimina exatamente um deles. (M2) Um torneio com $2^0=1$ time
+não tem partidas: o único time já é campeão. (M3) Um torneio com
+$2^{k+1}$ times divide-se em \textbf{duas chaves} independentes de
+$2^k$ times cada; cada chave produz um campeão de chave, e os dois
+campeões disputam a grande final.
+
+\begin{examplebox}{Exemplo 443: Torneio e Pequenos Casos}
+Contamos as partidas à mão para os primeiros valores de $n$.
+\begin{itemize}
+  \item $n=1$ (2 times): uma partida, a final.
+  \item $n=2$ (4 times): duas semifinais mais a final, ou seja, $3$ partidas.
+  \item $n=3$ (8 times): quatro quartas de final, duas semifinais e a final: $4+2+1=7$ partidas.
+\end{itemize}
+Os valores $1,3,7$ coincidem com $2^n-1$. Isto sugere a
+\textbf{conjectura} $P(n)$: um torneio de $2^n$ times precisa de
+exatamente $2^n-1$ partidas. Três casos, porém, não provam nada: o
+polinômio $n^2-n+1$ também vale $1$, $3$ e $7$ em $n=1,2,3$, mas vale
+$13$ em $n=4$, e um torneio de 16 times tem $15$ partidas. É a
+indução que transforma a conjectura em teorema.
+\end{examplebox}
+
+\begin{teoremabox}{116}{Partidas em Torneios de Eliminação Simples}
+Sob o modelo (M1)--(M3), para todo inteiro $n\ge 0$, um torneio de
+eliminação simples com $2^n$ times disputa exatamente $2^n-1$
+partidas.
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 121: Número de Partidas do Torneio}
+
+\textbf{O que queremos provar?} A proposição $P(n)$: ``um torneio de
+$2^n$ times disputa exatamente $2^n-1$ partidas'', para todo
+$n\ge 0$.
+
+\textbf{Qual a estratégia?} Indução em $n$ com base $n=0$. O passo
+indutivo explora a estrutura recursiva (M3): um torneio de
+$2^{k+1}$ times contém dois torneios menores de $2^k$ times, aos
+quais a hipótese de indução se aplica.
+
+\textbf{Fatos utilizados.} (i) Um torneio de $1$ time tem $0$
+partidas (M2). (ii) As duas chaves são independentes: nenhuma partida
+envolve times de chaves diferentes antes da final (M3). (iii) A final
+é uma partida adicional, disputada entre os dois campeões de chave.
+(iv) $2^k+2^k=2^{k+1}$.
+
+\textbf{A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=0$).} Com $2^0=1$ time não há partidas, e
+$2^0-1=0$. Logo $P(0)$ é verdadeira.
+
+\textbf{Hipótese de indução (HI).} Fixe $k\ge 0$ e suponha $P(k)$:
+um torneio de $2^k$ times disputa exatamente $2^k-1$ partidas.
+
+\textbf{Passo indutivo.} Considere um torneio de $2^{k+1}$ times. Por
+(M3), ele se divide em duas chaves de $2^k$ times. Pela HI, cada
+chave disputa $2^k-1$ partidas para produzir seu campeão. Os dois
+campeões disputam a final, que soma uma partida. Assim,
+\[
+  \text{Total}=(2^k-1)+(2^k-1)+1=2\cdot 2^k-1=2^{k+1}-1.
+\]
+Como $2^{k+1}-1$ é exatamente o valor de $2^n-1$ para $n=k+1$, vale
+$P(k+1)$. Pelo Princípio da Indução Finita, $P(n)$ vale para todo
+$n\ge 0$.\ \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona.} A HI é usada duas vezes, uma por chave, e
+é isso que faz a recorrência $P(k+1)=2P(k)+1$ fechar na fórmula
+$2^{k+1}-1$. A ponte entre $k$ e $k+1$ é a decomposição do torneio em
+duas cópias menores de si mesmo.
+
+\textbf{Onde aparece na Computação.} Estruturas definidas
+recursivamente (árvores de partidas, árvores de decisão, grades de
+torneio) são analisadas exatamente assim: um caso base e uma
+decomposição em subestruturas do mesmo tipo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.95cm,y=0.95cm,
+    mt/.style={draw,rounded corners,fill=blue!12,font=\scriptsize,
+               inner sep=3pt,align=center}]
+  \node[mt] (f)  at (4,0)    {Final};
+  \node[mt] (s1) at (2,-1.6) {Semifinal 1};
+  \node[mt] (s2) at (6,-1.6) {Semifinal 2};
+  \node[mt] (q1) at (1,-3.2) {QF 1};
+  \node[mt] (q2) at (3,-3.2) {QF 2};
+  \node[mt] (q3) at (5,-3.2) {QF 3};
+  \node[mt] (q4) at (7,-3.2) {QF 4};
+  \draw[->] (s1)--(f);
+  \draw[->] (s2)--(f);
+  \draw[->] (q1)--(s1);
+  \draw[->] (q2)--(s1);
+  \draw[->] (q3)--(s2);
+  \draw[->] (q4)--(s2);
+  \node[font=\tiny] at (1,-4.1) {T1 x T2};
+  \node[font=\tiny] at (3,-4.1) {T3 x T4};
+  \node[font=\tiny] at (5,-4.1) {T5 x T6};
+  \node[font=\tiny] at (7,-4.1) {T7 x T8};
+  \node[anchor=west,font=\scriptsize] at (8.6,0)    {1 partida};
+  \node[anchor=west,font=\scriptsize] at (8.6,-1.6) {2 partidas};
+  \node[anchor=west,font=\scriptsize] at (8.6,-3.2) {4 partidas};
+  \node[font=\scriptsize] at (4,-5.1) {$n=3$: $1+2+4=7=2^3-1$ partidas};
+\end{tikzpicture}
+\caption{Grade de um torneio com $2^3=8$ times. Cada seta leva o
+vencedor à rodada seguinte; a árvore de partidas tem $7$ nós.}
+\label{fig:ch6-m3-torneio}
+\end{figure}
+
+A Figura~\ref{fig:ch6-m3-torneio} mostra a decomposição usada no passo
+indutivo: a raiz é a final, e cada uma de suas duas subárvores é a
+grade de um torneio de $2^2=4$ times.
+
+\begin{computationalbox}{Bloco Computacional 154: Verificando a Fórmula do Torneio}
+\textbf{Problema.} Conferir, para valores pequenos de $n$, que o
+número de partidas coincide com $2^n-1$ e que três formas de contar
+concordam.
+
+\textbf{Modelagem Matemática.} $P(0)=0$ e $P(k+1)=2P(k)+1$ (recorrência
+que espelha o Passo Indutivo), além da forma fechada $2^n-1$ e da
+contagem por rodadas: cada rodada com $t$ times disputa $t/2$
+partidas.
+
+\textbf{Algoritmo.} Três funções: a recursiva (duas chaves mais a
+final), a fechada e a simulação rodada a rodada. Um laço compara as
+três.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def partidas_torneio(n):
+    """P(n): partidas em torneio de 2**n times (recursao)."""
+    if n == 0:
+        return 0                          # 1 time: base
+    return 2 * partidas_torneio(n - 1) + 1   # 2 chaves + final
+
+def formula_fechada(n):
+    return 2**n - 1
+
+def simular_torneio(n):
+    times = 2**n
+    partidas = 0
+    while times > 1:
+        partidas += times // 2            # uma rodada
+        times = times // 2
+    return partidas
+
+for n in range(6):
+    assert partidas_torneio(n) == formula_fechada(n)
+    assert simular_torneio(n) == formula_fechada(n)
+    print(f"n={n} ({2**n:>3} times): {formula_fechada(n)} partidas")
+print("n=20:", formula_fechada(20), "partidas")
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 154 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+n=0 (  1 times): 0 partidas
+n=1 (  2 times): 1 partidas
+n=2 (  4 times): 3 partidas
+n=3 (  8 times): 7 partidas
+n=4 ( 16 times): 15 partidas
+n=5 ( 32 times): 31 partidas
+n=20: 1048575 partidas
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Os \texttt{assert} não disparam:
+as três contagens concordam para $n=0,\dots,5$. A função recursiva é
+uma tradução direta da demonstração, com o \texttt{return 0} no papel
+da base e a linha \texttt{2 * ... + 1} no papel do passo. Isto é um
+\emph{experimento}: confirma seis casos, mas quem garante todos os
+$n$ é o Teorema 116.
+
+\textbf{Complexidade (Big-O).} \texttt{partidas\_torneio} faz $n+1$
+chamadas encadeadas: $O(n)$ operações e $O(n)$ de pilha.
+\texttt{simular\_torneio} executa $n$ iterações: $O(n)$.
+\texttt{formula\_fechada} é uma única potência e uma subtração, que
+em inteiros de precisão arbitrária custam $O(n)$ em tamanho de bit.
+
+\textbf{Reflexão.} A forma fechada dispensa percorrer rodadas. Em
+linguagens com inteiros de largura fixa, é preciso cuidado: um inteiro
+de 32 bits com sinal comporta no máximo $2^{31}-1$, de modo que o
+campo de identificador de partida precisa de 64 bits para $n\ge 32$.
+A recursão também pode ser trocada por laço sem mudar o resultado.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 444: Pré-alocação de Partidas na Plataforma}
+Pelo Teorema 116, um torneio com $2^7=128$ inscritos exige $127$
+registros de partida, e um torneio hipotético com $2^{20}$ times
+(cerca de um milhão) exige $2^{20}-1=1\,048\,575$ registros. O
+sistema aloca esse número exato antes da primeira partida, sem
+tentar e errar.
+
+Há também um \textbf{outro caminho}, sem indução: cada partida
+elimina exatamente um time, e para restar um único campeão entre
+$2^n$ é preciso eliminar $2^n-1$ times; logo, $2^n-1$ partidas. Esse
+argumento de contagem direta é mais curto, mas depende de a
+``sacada'' ser visível. A indução funciona \textbf{mesmo quando}
+nenhuma sacada é óbvia, como na próxima situação.
+
+Atenção ao modelo: o resultado vale sob (M1)--(M3). Formatos com
+repescagem, como a dupla eliminação, mudam o número de partidas
+(Exercício 6.2).
+\end{examplebox}
+
+\subsubsection*{Segundo cenário: propagação em uma CDN}
+
+Uma rede de distribuição de conteúdo (como CloudFront ou Akamai)
+distribui atualizações para servidores de borda organizados em uma
+árvore. Para analisá-la, precisamos de uma definição precisa de árvore
+com todos os níveis preenchidos.
+
+\begin{definitionbox}{Definição 139: Árvore Binária Cheia de Altura h}
+A \textbf{altura} de uma árvore é o número de arestas do maior
+caminho da raiz até uma folha. Uma \textbf{árvore binária cheia de
+altura $h\ge 0$} é definida recursivamente:
+\begin{itemize}
+  \item para $h=0$, é uma árvore com um único nó, a raiz;
+  \item para $h\ge 1$, é formada por uma raiz e por \textbf{duas}
+        subárvores binárias cheias de altura $h-1$.
+\end{itemize}
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Pela definição, todo nó interno
+tem exatamente dois filhos e todas as folhas estão na profundidade
+$h$. Muitos textos chamam essa estrutura de árvore \emph{completa} ou
+\emph{perfeita}. Cuidado com a terminologia: um \textit{heap} binário
+armazenado em array é, em geral, uma árvore \emph{quase} completa (o
+último nível pode estar incompleto); para ele, a quantidade
+$2^{h+1}-1$ obtida adiante é a \textbf{capacidade máxima} de nós em
+altura $h$, atingida quando todos os níveis estão cheios.
+
+\begin{examplebox}{Exemplo 445: CDN Modelagem e Conjecturas}
+Uma CDN tem $2^n$ servidores de borda (as folhas) em uma árvore
+binária cheia de altura $n$, com a raiz no nível $0$. O protocolo é:
+\begin{itemize}
+  \item um servidor interno só propaga uma atualização aos seus dois
+        filhos depois de recebê-la do pai, e envia aos dois ao mesmo
+        tempo;
+  \item cada propagação de pai para filho consome exatamente $1$
+        unidade de tempo;
+  \item a atualização deve chegar a \textbf{todas} as folhas no mesmo
+        instante.
+\end{itemize}
+Seja $T(n)$ o instante em que a atualização chega à última folha e
+$L(n)$ o número total de arestas percorridas. Contando à mão:
+$n=0$ dá $T=0$ e $L=0$; $n=1$ dá $T=1$ e $L=2$; $n=2$ dá $T=2$ e
+$L=2+4=6$; $n=3$ dá $T=3$ e $L=2+4+8=14$. As conjecturas são
+$T(n)=n$ e $L(n)=2^{n+1}-2$.
+
+A segunda parece ``óbvia'' por contagem direta (cada servidor, exceto
+a raiz, recebe a atualização por exatamente um link; ver o Exercício
+3.1 para o número de servidores), mas precisamos da indução para
+garantir que vale em qualquer altura, inclusive para $n=30$, que
+corresponde a mais de dois bilhões de servidores.
+\end{examplebox}
+
+\begin{teoremabox}{117}{Propagação em Árvore Binária Cheia}
+Em uma árvore binária cheia de altura $n\ge 0$, sob o protocolo do
+Exemplo 445: (i) a atualização chega a \textbf{todas} as folhas
+exatamente no instante $n$, de modo que $T(n)=n$; (ii) o número
+total de arestas percorridas é $L(n)=2^{n+1}-2$.
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 122: Tempo e Links na Propagação da CDN}
+
+\textbf{O que queremos provar?} Duas proposições para todo $n\ge 0$:
+$Q(n)$, ``todas as folhas recebem a atualização no instante $n$'', e
+$R(n)$, ``$L(n)=2^{n+1}-2$''. Provar $Q(n)$ implica $T(n)=n$ e também
+a exigência de chegada simultânea.
+
+\textbf{Qual a estratégia?} Indução em $n$ para cada proposição,
+usando a Definição 139: uma árvore de altura $k+1$ é uma raiz com duas
+subárvores de altura $k$.
+
+\textbf{Fatos utilizados.} (i) A raiz recebe a atualização no
+instante $0$. (ii) A raiz envia aos dois filhos ao mesmo tempo, e cada
+envio dura $1$ unidade. (iii) Cada filho é a raiz de uma subárvore
+cheia de altura $k$, que se comporta como uma árvore isolada,
+deslocada no tempo. (iv) $2+2(2^{k+1}-2)=2^{k+2}-2$.
+
+\textbf{A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Prova de $Q(n)$.} \emph{Base ($n=0$):} a árvore é só a raiz,
+que é a única folha e recebe a atualização no instante $0=n$.
+
+\emph{HI:} em uma árvore cheia de altura $k$, toda folha recebe a
+atualização $k$ unidades de tempo depois da raiz.
+
+\emph{Passo:} em uma árvore de altura $k+1$, os dois filhos recebem a
+atualização no instante $1$. Cada filho é a raiz de uma subárvore
+cheia de altura $k$; pela HI, toda folha dessa subárvore recebe
+$k$ unidades depois do filho, isto é, no instante $1+k=k+1$. As duas
+subárvores funcionam em paralelo, e toda folha da árvore pertence a
+uma delas. Logo, todas as folhas recebem no instante $k+1$, o que é
+$Q(k+1)$.
+
+\textbf{Prova de $R(n)$.} \emph{Base ($n=0$):} sem arestas,
+$L(0)=0=2^{1}-2$.
+
+\emph{HI:} $L(k)=2^{k+1}-2$.
+
+\emph{Passo:} uma árvore de altura $k+1$ usa $2$ arestas da raiz até
+os filhos, mais as arestas das duas subárvores, $L(k)$ em cada uma:
+\[
+  L(k+1)=2+2L(k)=2+2\left(2^{k+1}-2\right)=2^{k+2}-2.
+\]
+Como $2^{(k+1)+1}-2=2^{k+2}-2$, vale $R(k+1)$. Pelo Princípio da
+Indução Finita, $Q(n)$ e $R(n)$ valem para todo $n\ge 0$.\ \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona.} Em $Q$, o ``$+1$'' do passo é a latência do
+primeiro salto e a HI cobre o resto do caminho; o paralelismo está em
+tratar as duas subárvores simultaneamente, o que impede que os
+tempos se somem. Em $R$, o fator $2$ na recorrência vem das duas
+subárvores, e a HI é usada duas vezes.
+
+\textbf{Onde aparece na Computação.} As recorrências $T(k+1)=1+T(k)$ e
+$L(k+1)=2+2L(k)$ têm a mesma forma das recorrências de análise de
+algoritmos de divisão e conquista, nas quais o custo de um problema é
+o custo da divisão somado ao das subinstâncias.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.6cm,y=1cm,
+    sv/.style={circle,draw,fill=blue!12,inner sep=2pt}]
+  \foreach \xx/\pp in {1/2,3/2,5/6,7/6,9/10,11/10,13/14,15/14}{
+    \draw[->] (\pp,1)--(\xx,0);}
+  \foreach \xx/\pp in {2/4,6/4,10/12,14/12}{
+    \draw[->] (\pp,2)--(\xx,1);}
+  \draw[->] (8,3)--(4,2);
+  \draw[->] (8,3)--(12,2);
+  \foreach \xx in {1,3,5,7,9,11,13,15}{
+    \node[sv] at (\xx,0) {};}
+  \foreach \xx in {2,6,10,14}{
+    \node[sv] at (\xx,1) {};}
+  \foreach \xx in {4,12}{
+    \node[sv] at (\xx,2) {};}
+  \node[sv] at (8,3) {};
+  \node[anchor=west,font=\scriptsize] at (16.5,3) {instante 0: raiz};
+  \node[anchor=west,font=\scriptsize] at (16.5,2) {instante 1: 2 links};
+  \node[anchor=west,font=\scriptsize] at (16.5,1) {instante 2: 4 links};
+  \node[anchor=west,font=\scriptsize] at (16.5,0) {instante 3: 8 links};
+  \node[font=\scriptsize] at (8,-0.9) {$n=3$: $T(3)=3$ e $L(3)=2+4+8=14$};
+\end{tikzpicture}
+\caption{CDN com $2^3=8$ servidores de borda. Cada nível da árvore
+corresponde a uma unidade de tempo; o número de links usados em cada
+nível dobra.}
+\label{fig:ch6-m3-cdn}
+\end{figure}
+
+\begin{computationalbox}{Bloco Computacional 155: Simulando a Propagação da CDN}
+\textbf{Problema.} Verificar $T(n)=n$ e $L(n)=2^{n+1}-2$ por
+simulação, sem construir a árvore inteira.
+
+\textbf{Modelagem Matemática.} No instante $t$ há $2^t$ servidores
+com a atualização. Passar de $t$ a $t+1$ percorre $2\cdot 2^t$
+arestas, uma para cada filho.
+
+\textbf{Algoritmo.} Simular nível a nível: guardar a quantidade de
+servidores do nível atual, o tempo e o total de links. Comparar com as
+fórmulas do Teorema 117.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def propagar(n):
+    atual = 1          # servidores no nivel atual
+    tempo = 0
+    links = 0
+    while tempo < n:
+        links += 2 * atual     # raiz de cada subarvore -> 2 filhos
+        atual = 2 * atual
+        tempo += 1
+    return tempo, links, atual
+
+def tempo_cdn(n):
+    return n
+
+def links_cdn(n):
+    return 2**(n + 1) - 2
+
+for n in range(6):
+    tempo, links, folhas = propagar(n)
+    assert tempo == tempo_cdn(n)
+    assert links == links_cdn(n)
+    print(f"n={n}: folhas={folhas:>2} tempo={tempo} links={links}")
+print("n=30:", propagar(30))
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 155 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+n=0: folhas= 1 tempo=0 links=0
+n=1: folhas= 2 tempo=1 links=2
+n=2: folhas= 4 tempo=2 links=6
+n=3: folhas= 8 tempo=3 links=14
+n=4: folhas=16 tempo=4 links=30
+n=5: folhas=32 tempo=5 links=62
+n=30: (30, 2147483646, 1073741824)
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} Para $n=3$ a simulação reproduz a
+Figura~\ref{fig:ch6-m3-cdn}: $2+4+8=14$ links em $3$ unidades de
+tempo. A linha \texttt{links += 2 * atual} é o passo $L(k+1)=2+2L(k)$
+visto de outro ângulo, somando por nível em vez de por subárvore.
+Para $n=30$ obtém-se $2\,147\,483\,646=2^{31}-2$ links.
+
+\textbf{Complexidade (Big-O).} \texttt{propagar} executa $n$
+iterações: $O(n)$. As duas fórmulas fechadas são $O(1)$ operações
+aritméticas.
+
+\textbf{Reflexão.} Simular os mais de dois bilhões de servidores de
+$n=30$ nó a nó seria inviável; a simulação por níveis precisa de
+apenas $30$ iterações porque só carrega contadores. A forma fechada
+dispensa até isso.
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 446: Custo e Latência de uma CDN}
+Seja $N=2^n$ o número de folhas. O Teorema 117 diz que o instante em
+que todas as folhas estão atualizadas é $T=n=\log_2 N$, e o custo
+total é $L=2^{n+1}-2=2N-2$ links. Portanto, dobrar a quantidade de
+servidores de borda soma apenas \textbf{uma} unidade ao tempo de
+propagação, mas dobra o número de links usados. Para $n=30$, são
+$30$ unidades de tempo para alcançar mais de um bilhão de folhas, ao
+custo de $2\,147\,483\,646$ links. Como todo caminho da raiz até uma
+folha tem exatamente $n$ arestas, a exigência de chegada
+\textbf{simultânea} é cumprida pelo próprio formato da árvore.
+\end{examplebox}
+
+\begin{warningbox}{Limites do Modelo da CDN}
+O Teorema 117 é um fato sobre o \textbf{modelo}: latência uniforme de
+uma unidade por link, árvore cheia, nenhuma falha. Em redes reais, os
+links têm latências diferentes, servidores falham e as árvores não são
+perfeitas. A indução garante que a conclusão vale para qualquer $n$
+dentro das hipóteses; ela não garante que as hipóteses descrevem a
+rede.
+\end{warningbox}
+
+%% ====================================================================
+\subsection{Avaliação Crítica: O Que a Indução Faz e Não Faz}
+\label{sec:ch6-m3-critica}
+
+A indução é uma ferramenta poderosa, mas com limites claros. A
+Tabela~\ref{tab:ch6-m3-balanco} resume o balanço.
+
+\begin{table}[htbp]
+\centering
+\small
+% Este comando aumenta o espaçamento vertical entre as linhas da tabela em 50%
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{p{3.0cm}p{5.6cm}p{5.6cm}}
+\hline
+\textbf{Aspecto} & \textbf{O que a indução oferece} & \textbf{O que a indução não oferece} \\
+\hline
+Origem da fórmula & Certifica uma conjectura já formulada. & Não a descobre: é preciso ter a fórmula em mãos. \\
+Garantia & Prova um teorema ou a corretude de um algoritmo para todo $n$, mesmo sem intuição prévia de por que ele vale: se a álgebra do passo está correta, a conclusão é garantida. & Não substitui a análise do modelo: a prova só vale sob as hipóteses assumidas. \\
+Explicação & Mecaniza a verificação. & Em geral não explica \emph{por que} o resultado é verdadeiro, ao contrário de uma prova direta com \textit{insight}, como o emparelhamento de Gauss ou a contagem ``cada partida elimina um time''. \\
+\hline
+\end{tabular}
+\caption{Balanço da indução como ferramenta de prova.}
+\label{tab:ch6-m3-balanco}
+\end{table}
+
+Duas observações moderam a coluna da direita. Primeiro, a
+\textbf{descoberta} costuma vir de experimentos, como os que fizemos
+com Python na Seção~\ref{sec:ch6-m3-exemplos}: calculam-se casos
+pequenos, formula-se uma conjectura e só então a indução a certifica.
+Segundo, uma tentativa de indução que \emph{falha} frequentemente
+indica como corrigir a proposição, como mostra o exemplo a seguir.
+
+\begin{examplebox}{Exemplo 447: Hipótese Fraca Demais}
+Queremos provar que $S_n=\displaystyle\sum_{i=1}^{n}\frac{1}{i(i+1)}<1$ para todo $n\ge1$.
+
+\textbf{Tentativa direta.} Seja $P(n)$: $S_n<1$. A base é
+$S_1=\tfrac12<1$. No passo, a HI dá $S_k<1$, e
+$S_{k+1}=S_k+\tfrac{1}{(k+1)(k+2)}$. Mas sabendo apenas que $S_k<1$ não
+se conclui $S_{k+1}<1$: somamos um número positivo a algo que já pode
+estar muito perto de $1$. A HI é fraca demais.
+
+\textbf{Fortalecendo a proposição.} Seja $Q(n)$: $S_n=1-\dfrac{1}{n+1}$.
+Base: $S_1=\tfrac12=1-\tfrac12$. Passo: pela HI,
+\[
+  S_{k+1}=1-\frac{1}{k+1}+\frac{1}{(k+1)(k+2)}
+         =1-\frac{(k+2)-1}{(k+1)(k+2)}=1-\frac{1}{k+2}.
+\]
+Logo vale $Q(k+1)$. Como $\tfrac{1}{n+1}>0$, $Q(n)$ implica $S_n<1$.
+Em outras palavras, a proposição mais forte é mais fácil de provar por
+indução, porque a HI carrega informação suficiente para o passo.
+\end{examplebox}
+
+A tabela mostra também uma distinção de vocabulário. O emparelhamento
+de Gauss é uma prova \emph{direta}, que explica a fórmula; a indução
+a \emph{certifica}. As duas são complementares.
+
+%% ====================================================================
+\subsection{Cuidados Epistemológicos e Armadilhas Clássicas}
+\label{sec:ch6-m3-cuidados}
+
+Muitos erros nascem da confusão entre a indução \emph{filosófica}
+empírica e a técnica matemática que usamos neste módulo.
+
+\begin{warningbox}{Três Armadilhas}
+\begin{itemize}
+  \item \textbf{Não é indução empírica.} Nas ciências naturais,
+        observar 100 cisnes brancos sugere, de forma
+        \emph{probabilística}, que todos os cisnes são brancos. Na
+        matemática, a indução é \textbf{dedutiva}: o Princípio da
+        Indução Finita decorre dos axiomas dos naturais (Teorema 111
+        e Demonstração Didática 116) e produz certeza, não estatística.
+  \item \textbf{Não é raciocínio circular.} Nunca assumimos que a
+        regra vale para \emph{todos} os números. Assumimos $P(k)$
+        apenas para um $k$ \textbf{fixo e arbitrário} e provamos a
+        implicação $P(k)\Rightarrow P(k+1)$; essa implicação é o que
+        precisa ser demonstrado, e ela é verdadeira ou falsa
+        independentemente de $P(k)$ ser verdadeira.
+  \item \textbf{Hipóteses omitidas ou inválidas.} Sem a base, ou com
+        um passo que só vale para alguns $k$, é possível ``provar''
+        absurdos. O Exemplo 432 (passo sem base) e o Exemplo 433 (base
+        com passo falso) mostram os dois defeitos. No paradoxo
+        clássico ``todos os cavalos têm a mesma cor'', a base ($n=1$)
+        é válida; o erro está no passo de $n=1$ para $n=2$, que
+        supõe, sem justificativa, que os grupos de $n$ elementos
+        usados no argumento se sobrepõem.
+\end{itemize}
+\end{warningbox}
+
+A lição prática é verificar os \textbf{dois} componentes
+separadamente: a base (por cálculo direto) e o passo (para um $k$
+genérico, sem usar propriedades que só valem para valores
+particulares).
+
+%% ====================================================================
+\subsection{Conexão com a Ciência da Computação}
+\label{sec:ch6-m3-conexao}
+
+A indução reaparece em todo o curso. Os principais pontos de contato
+são:
+\begin{itemize}
+  \item \textbf{Fórmulas de somatórios:} certificar identidades
+        descobertas na parte de somatórios e telescopagem, o que
+        faremos já no Módulo 4. Somatórios aparecem na contagem de
+        iterações de laços aninhados.
+  \item \textbf{Desigualdades:} provar limites e cotas de
+        crescimento, a base da notação \textit{Big-O}.
+  \item \textbf{Divisibilidade:} provar que expressões grandes
+        mantêm múltiplos específicos, como $n^3-n$, relacionado ao
+        pequeno teorema de Fermat usado em testes de primalidade.
+  \item \textbf{Identidades de conjuntos e geometria:} a lei de De
+        Morgan generalizada para $n$ conjuntos e a coloração de
+        regiões do plano.
+  \item \textbf{Estruturas de dados:} capacidade de \textit{heaps} e
+        filas de prioridade (Exercício 3.1), grades de torneios,
+        árvores de decisão.
+  \item \textbf{Corretude de algoritmos:} invariantes de laço,
+        indução estrutural em árvores e grafos e indução forte para
+        recursões que dividem o problema em subproblemas de
+        tamanhos diferentes.
+  \item \textbf{Redes e sistemas distribuídos:} latência e custo de
+        propagação em topologias hierárquicas, como na CDN do
+        Exemplo 445.
+\end{itemize}
+
+\begin{examplebox}{Exemplo 448: Notação de Referência para a HI}
+Ao substituir uma parte da conta pela hipótese de indução, deixe isso
+explícito escrevendo $\mathbf{A \stackrel{\mathrm{HI}}{=} B}$ sobre o
+sinal de igualdade. Por exemplo, no passo da soma dos pares:
+\[
+  \sum_{i=1}^{k+1}2i=\sum_{i=1}^{k}2i+2(k+1)
+  \stackrel{\mathrm{HI}}{=}k(k+1)+2(k+1)=(k+1)(k+2).
+\]
+O rótulo mostra ao leitor, e a você mesmo, exatamente \emph{onde} a
+hipótese foi usada, que é o ponto mais comum de erro nas provas por
+indução.
+\end{examplebox}
+
+%% ====================================================================
+\subsection{Exercícios do Módulo 3}
+\label{sec:ch6-m3-exercicios}
+
+\subsubsection*{Nível 1: Fundamentos}
+\begin{enumerate}
+  \item[\textbf{1.1}] Prove por indução que, para todo $n\ge1$,
+        $\displaystyle\sum_{i=1}^{n}2i=n(n+1)$.
+  \item[\textbf{1.2}] Sem programar, calcule o número de partidas de
+        um torneio de eliminação simples com $64$ times e com $1024$
+        times, e o número de links da CDN do Exemplo 445 para $n=6$ e
+        $n=10$.
+  \item[\textbf{1.3}] Verifique numericamente a fórmula
+        $\sum_{i=m}^{n}i=\frac{(n-m+1)(n+m)}{2}$ para $m=3$ e $n=6$
+        e para $m=n=5$.
+\end{enumerate}
+
+\subsubsection*{Nível 2: Compreensão}
+\begin{enumerate}
+  \item[\textbf{2.1}] Na Demonstração Didática 122, indique em que
+        ponto o paralelismo da propagação foi usado. Descreva, sem
+        provar, como o modelo mudaria se cada servidor enviasse a
+        atualização aos filhos \emph{um de cada vez}.
+  \item[\textbf{2.2}] Um colega afirma que a indução ``assume o que se
+        quer provar'', pois usa a HI. Em um parágrafo, explique por
+        que isso não é circular (consulte a
+        Seção~\ref{sec:ch6-m3-cuidados}).
+  \item[\textbf{2.3}] Compare a prova por indução do Teorema 116 com o
+        argumento de contagem do Exemplo 444. Em que tipo de problema
+        o segundo argumento não estaria disponível?
+\end{enumerate}
+
+\subsubsection*{Nível 3: Aplicação}
+\begin{enumerate}
+  \item[\textbf{3.1}] Você implementa uma fila de prioridade usando um
+        \textit{heap} binário em array, como faz o módulo
+        \texttt{heapq} de Python ou um simulador de eventos discretos
+        que ordena os próximos eventos por \textit{timestamp}. Para
+        pré-alocar o array de suporte \textbf{antes} de inserir os
+        elementos, é preciso saber quantos nós uma árvore binária
+        \textbf{cheia} de altura $h$ (Definição 139, raiz na altura
+        $0$) pode conter no total. Prove por indução em $h$ que esse
+        total é $2^{h+1}-1$.
+  \item[\textbf{3.2}] Em um torneio de eliminação simples com $2^n$
+        times, $n\ge2$, os perdedores das semifinais disputam o
+        terceiro lugar. Mostre que o total de partidas é $2^n$.
+  \item[\textbf{3.3}] Na CDN do Exemplo 445, suponha que cada link
+        consuma $2$ unidades de tempo em vez de $1$. Conjecture $T(n)$
+        e prove por indução.
+\end{enumerate}
+
+\subsubsection*{Nível 4: Desafio}
+\begin{enumerate}
+  \item[\textbf{4.1}] Prove por indução que
+        $\displaystyle\sum_{i=m}^{n}i=\frac{(n-m+1)(n+m)}{2}$ para
+        quaisquer inteiros $1\le m\le n$ (generalização da fórmula de
+        Gauss para uma base deslocada, com $m$ fixo e indução em $n$).
+  \item[\textbf{4.2}] Defina árvore ternária cheia de altura $h$
+        (cada nó interno com três filhos, folhas na profundidade
+        $h$) e prove por indução que ela tem
+        $\dfrac{3^{h+1}-1}{2}$ nós.
+\end{enumerate}
+
+\subsubsection*{Nível 5: Programação}
+\begin{enumerate}
+  \item[\textbf{5.1}] Escreva \texttt{nos\_arvore\_cheia(h)} que
+        \textbf{constrói} uma árvore binária cheia (por exemplo, com
+        listas aninhadas) e conta seus nós, e compare com $2^{h+1}-1$
+        para $h=0,\dots,15$.
+  \item[\textbf{5.2}] Escreva \texttt{soma\_intervalo(m, n)} usando
+        \texttt{sum} e compare com a fórmula do Exercício 4.1 para
+        todo par $1\le m\le n\le 60$. Explique por que a divisão por
+        $2$ nunca deixa resto.
+  \item[\textbf{5.3}] Escreva \texttt{cdn\_com\_atraso(n, d)} que
+        simule a propagação com atraso $d$ por link e devolva o tempo
+        e o número de links; compare com o Exercício 3.3.
+\end{enumerate}
+
+\subsubsection*{Nível 6: Experimentos Computacionais}
+\begin{enumerate}
+  \item[\textbf{6.1}] Para cada $p$ entre $2$ e $13$, teste se
+        $p\mid n^p-n$ para todo $n$ de $0$ a $p-1$, e conjecture quais
+        $p$ têm a propriedade. Estenda o teste até $p\le 600$ e
+        examine cada valor composto que aparecer. O que isto diz
+        sobre usar essa propriedade como \textbf{certificado} de
+        primalidade?
+  \item[\textbf{6.2}] Em um torneio de dupla eliminação (um time sai
+        ao acumular duas derrotas) com $N=2^n$ times, $n\ge1$, simule
+        o número de partidas para $n=1,\dots,6$ e conjecture uma
+        fórmula. Depois, argumente que cada partida produz exatamente
+        uma derrota e use isso para provar que o total é $2N-2$ ou
+        $2N-1$, identificando quando ocorre cada caso.
+\end{enumerate}
+
+\subsubsection*{Projeto Integrador: Gerador de Grades com Invariantes}
+
+Implemente \texttt{gerar\_grade(n)}, que cria os registros de partida
+de um torneio de eliminação simples com $2^n$ times (cada registro com
+rodada, índice e referências às duas partidas de origem). Verifique,
+com \texttt{assert}, os seguintes invariantes: (a) o total de
+registros é $2^n-1$; (b) a rodada $r$ tem $2^{n-r}$ partidas, para
+$r=1,\dots,n$; (c) cada time aparece em exatamente uma partida da
+primeira rodada. Entregue também um relatório curto em que cada
+invariante é enunciado como uma proposição $P(n)$, provado por
+indução, e relacionado à linha do código que o garante. Compare o
+resultado com a propagação da CDN do Exemplo 445.
+
+\subsubsection*{Gabaritos Comentados}
+
+\subsubsection*{Demonstração Didática 123: Gabarito do Exercício 1.1}
+
+\textbf{O que queremos provar?} Para todo $n\ge1$:
+$\sum_{i=1}^{n}2i=n(n+1)$.
+
+\textbf{Qual a estratégia?} Indução em $n$ com base $1$. No passo,
+separa-se o último termo da soma e aplica-se a HI ao restante.
+
+\textbf{Fatos utilizados.} (i)
+$\sum_{i=1}^{k+1}a_i=\sum_{i=1}^{k}a_i+a_{k+1}$. (ii) Fatoração do
+termo comum $(k+1)$.
+
+\textbf{A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=1$).} $2(1)=2=1\cdot2$. Válido.
+
+\textbf{HI.} $\displaystyle\sum_{i=1}^{k}2i=k(k+1)$.
+
+\textbf{Passo indutivo.}
+\begin{align*}
+  \sum_{i=1}^{k+1}2i
+    &=\sum_{i=1}^{k}2i+2(k+1)\\
+    &\stackrel{\mathrm{HI}}{=}k(k+1)+2(k+1)\\
+    &=(k+1)(k+2).
+\end{align*}
+Como $(k+1)\big((k+1)+1\big)=(k+1)(k+2)$, este valor é exatamente o
+de $P(k+1)$. Isto completa a indução.\ \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona.} A HI troca toda a soma parcial por uma
+expressão fechada, e resta só aritmética. O resultado é o dobro da
+fórmula de Gauss, como esperado: $2(1+\cdots+n)=n(n+1)$.
+
+\textbf{Onde aparece na Computação.} $n(n+1)$ é o número de pares
+ordenados $(i,j)$ com $1\le i\le n$ e $1\le j\le n+1$, quantidade que
+surge ao contar iterações de laços duplos retangulares.
+
+\subsubsection*{Demonstração Didática 124: Gabarito do Exercício 3.1}
+
+\textbf{O que queremos provar?} $P(h)$: uma árvore binária cheia de
+altura $h$ tem exatamente $2^{h+1}-1$ nós, para todo $h\ge0$.
+
+\textbf{Qual a estratégia?} Indução em $h$, usando a definição
+recursiva (Definição 139): raiz mais duas subárvores cheias de altura
+$h-1$.
+
+\textbf{Fatos utilizados.} (i) A árvore de altura $0$ tem um nó. (ii)
+Uma árvore de altura $k+1$ é a raiz mais duas subárvores cheias de
+altura $k$, disjuntas. (iii) $2\cdot2^{k+1}=2^{k+2}$.
+
+\textbf{A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Base ($h=0$).} A árvore tem só a raiz: $1$ nó. Fórmula:
+$2^{0+1}-1=1$. Válido.
+
+\textbf{HI.} Toda árvore binária cheia de altura $k$ tem $2^{k+1}-1$
+nós.
+
+\textbf{Passo indutivo (altura $k+1$).} A árvore é a raiz mais duas
+subárvores cheias de altura $k$. Pela HI, cada subárvore tem
+$2^{k+1}-1$ nós:
+\[
+  \text{Total}=1+2\big(2^{k+1}-1\big)=1+2^{k+2}-2=2^{k+2}-1.
+\]
+Como $(k+1)+1=k+2$, este é exatamente o valor de $P(k+1)$. Isto
+completa a indução.\ \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona.} Cada nível dobra de tamanho, e a soma
+$1+2+4+\cdots+2^h$ é $2^{h+1}-1$. A indução prova isso sem somar
+nível por nível, usando a estrutura recursiva.
+
+\textbf{Onde aparece na Computação.} Esse valor é a capacidade máxima
+de nós de um \textit{heap} de altura $h$, e portanto o tamanho a
+pré-alocar para um array de suporte. É também o \textbf{mesmo fato}
+do Teorema 116, visto de outro ângulo: a árvore de partidas de um
+torneio de $2^n$ times tem altura $h=n-1$, e
+$2^{(n-1)+1}-1=2^n-1$.
+
+\subsubsection*{Demonstração Didática 125: Gabarito do Exercício 4.1}
+
+\textbf{O que queremos provar?} Para $m$ fixo e todo inteiro
+$n\ge m\ge1$:
+$\sum_{i=m}^{n}i=\frac{(n-m+1)(n+m)}{2}$.
+
+\textbf{Qual a estratégia?} Indução em $n$ com base \textbf{deslocada}
+$n=m$ (a validade de bases arbitrárias foi justificada na
+Demonstração Didática 116). No passo, separa-se o último termo.
+
+\textbf{Fatos utilizados.} (i) A soma com um único termo é o próprio
+termo. (ii) $\sum_{i=m}^{k+1}i=\sum_{i=m}^{k}i+(k+1)$. (iii) Duas
+expansões polinomiais, mostradas no passo.
+
+\textbf{A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=m$).} O lado esquerdo é $m$ (um único termo). O lado
+direito é $\dfrac{(m-m+1)(m+m)}{2}=\dfrac{1\cdot2m}{2}=m$. Válido.
+
+\textbf{HI (para $n=k\ge m$).}
+$\displaystyle\sum_{i=m}^{k}i=\frac{(k-m+1)(k+m)}{2}$.
+
+\textbf{Objetivo do passo.} Mostrar que
+$\displaystyle\sum_{i=m}^{k+1}i=\frac{(k-m+2)(k+m+1)}{2}$, que é a
+fórmula com $n$ trocado por $k+1$.
+
+\textbf{Passo indutivo.}
+\begin{align*}
+  \sum_{i=m}^{k+1}i
+    &\stackrel{\mathrm{HI}}{=}\frac{(k-m+1)(k+m)}{2}+(k+1)
+     =\frac{(k-m+1)(k+m)+2(k+1)}{2}.
+\end{align*}
+Expandindo o numerador:
+\[
+  (k-m+1)(k+m)+2(k+1)=\big[k^2-m^2+k+m\big]+2k+2=k^2+3k+2-m^2+m.
+\]
+Expandindo o alvo:
+\[
+  (k-m+2)(k+m+1)=\big[(k+1)^2-m^2\big]+(k+1)+m=k^2+3k+2-m^2+m.
+\]
+Os dois polinômios coincidem, logo
+\[
+  \sum_{i=m}^{k+1}i=\frac{(k-m+2)(k+m+1)}{2}
+  =\frac{\big((k+1)-m+1\big)\big((k+1)+m\big)}{2},
+\]
+que é exatamente $P(k+1)$. Isto completa a indução.\ \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona.} O passo reduz a identidade a uma igualdade
+entre dois polinômios em $k$ e $m$, verificada por expansão. A divisão
+por $2$ é exata porque $(n-m+1)$ e $(n+m)$ têm paridades opostas (sua
+diferença é $2m-1$, ímpar), de modo que um deles é par.
+
+\textbf{Onde aparece na Computação.} Somar um intervalo de índices
+$[m,n]$ em tempo constante, em vez de percorrê-lo, é a base de
+técnicas como somas de prefixos: $\sum_{i=m}^{n}i$ é a diferença de
+duas somas de Gauss.
+
+
+%% ============================================================
+%% CABEÇALHO CONDICIONAL (caixa de teoremas e fim de prova)
+%% ============================================================
+\makeatletter
+\ifdefined\teoremabox\else
+  \newtcolorbox{tbx@com}[2]{colback=blue!3,colframe=blue!60!black,
+    coltitle=white,fonttitle=\bfseries,title={Teorema #1: #2},
+    arc=2pt,boxrule=0.8pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+  \newtcolorbox{tbx@sem}{colback=gray!5,colframe=gray!60,
+    arc=2pt,boxrule=0.6pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+  \newenvironment{teoremabox}[2]{%
+    \ifnum#1=0 \def\tbx@bgn{\tbx@sem}\def\tbx@fin{\endtbx@sem}%
+    \else\def\tbx@bgn{\tbx@com{#1}{#2}}\def\tbx@fin{\endtbx@com}\fi
+    \tbx@bgn}{\tbx@fin}
+\fi
+\providecommand{\fimprova}{\hfill\rule{1ex}{1ex}}
+\makeatother
+
+%% ============================================================
+%% MÓDULO 4 --- INDUÇÃO APLICADA A FÓRMULAS DE SOMATÓRIO
+%% ============================================================
+\section{Módulo 4: Indução Aplicada a Fórmulas de Somatório}
+\label{sec:ch6-m4}
+
+%% --- Seção 1: Temática -------------------------------------------
+\subsection{Abertura: Certificando o que Descobrimos}
+\label{sec:ch6-m4-tematica}
+
+No Módulo 1, fórmulas fechadas nos permitiram prever o custo de algoritmos sem executá-los: algumas vieram do truque de Gauss, outras da telescopagem. Em todos esses casos havia uma dedução algébrica por trás da fórmula. Na prática de engenharia, porém, é comum que uma expressão apareça por outro caminho: alguém mede o custo de uma rotina para $n=1,2,3,4$, reconhece um padrão e propõe uma fórmula. Ela pode estar correta, mas nada nessas quatro medições garante que continue correta para $n=10^{7}$.
+
+\begin{examplebox}{Situação-Problema: Uma Fórmula sem Dedução}
+Uma equipe de desempenho observa que o custo acumulado de uma rotina de monitoramento, medido para os primeiros valores de $n$, segue um padrão regular, e propõe uma expressão fechada para ele. Essa expressão será usada para dimensionar capacidade para valores de $n$ \textbf{enormes}, nos quais ninguém jamais mediu coisa alguma. A fórmula nasceu de um \textbf{padrão observado}, e não de uma dedução algébrica.
+
+\medskip
+\textbf{Pergunta-guia.} Como certificar, de uma vez por todas, que uma fórmula \textbf{conjecturada} vale para todo $n$, agora que dispomos do Princípio da Indução Finita (PIF)?
+\end{examplebox}
+
+O plano deste módulo responde à pergunta-guia em três movimentos:
+\begin{itemize}
+  \item provar por indução uma identidade nova, $\sum i(i+2)$, treinando o método do início ao fim;
+  \item usar identidades certificadas para otimizar um laço, trocando $\Theta(n)$ por $\Theta(1)$;
+  \item responder consultas de intervalo em $O(1)$, o que torna a certificação útil em sistemas reais.
+\end{itemize}
+O padrão de raciocínio é o mesmo que você usará centenas de vezes em análise de algoritmos: \emph{conjecturar, certificar, aplicar}.
+
+%% --- Seção 2: Fórmulas ---------------------------------------------
+\subsection{A Identidade a Certificar}
+\label{sec:ch6-m4-formulas}
+
+Começamos por dar nome ao que vamos fazer. Uma fórmula que foi apenas observada em casos pequenos é uma hipótese; só a indução a transforma em um fato sobre todos os naturais.
+
+\begin{definitionbox}{Definição 140: Conjectura de Somatório e Certificação Indutiva}
+Sejam $a(i)$ o termo geral de uma soma e $f(n)$ uma expressão em $n$. A \textbf{conjectura de somatório} associada ao par $(a,f)$ é a proposição
+$$P(n):\quad \sum_{i=1}^{n} a(i)=f(n),$$
+afirmada para todo inteiro $n\ge 1$. \textbf{Certificar} a conjectura é prová-la por indução, isto é, provar (i) o passo base $P(1)$ e (ii) o passo indutivo: para todo $k\ge 1$, se $P(k)$ vale, então $P(k+1)$ vale. Enquanto não for certificada, $f(n)$ é apenas uma hipótese de trabalho.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Uma conjectura que passou em testes é como um programa que passou em uma amostra de entradas: aumenta a confiança, mas não a transforma em garantia. Uma identidade certificada, por outro lado, funciona como um \emph{contrato}: permite substituir um laço de custo $\Theta(n)$ por uma expressão de custo $O(1)$ com garantia para \emph{qualquer} $n$, inclusive para valores que nenhum teste jamais cobrirá.
+
+\medskip
+\textbf{De onde vem a fórmula?} Observando os casos $n=1,2,3,\dots$ e lembrando que a soma de $n$ termos que seguem um polinômio de grau $d$ é um polinômio de grau $d+1$ em $n$ (resultado clássico, que aqui serve apenas para sugerir a \emph{forma} da conjectura), um ajuste polinomial leva à expressão procurada. O exemplo a seguir mostra o procedimento.
+
+\begin{examplebox}{Exemplo 449: Descobrindo a Conjectura por Diferenças Finitas}
+Seja $S(n)=\sum_{i=1}^{n} i(i+2)$, com $S(0)=0$ (soma vazia). Calculando os primeiros valores e as diferenças sucessivas:
+$$\begin{array}{r@{\;:\;}l}
+S(n) & 0,\ 3,\ 11,\ 26,\ 50\\
+\Delta S & 3,\ 8,\ 15,\ 24\\
+\Delta^{2} S & 5,\ 7,\ 9\\
+\Delta^{3} S & 2,\ 2
+\end{array}$$
+As terceiras diferenças são constantes, o que é a assinatura de um polinômio cúbico $p(n)=an^{3}+bn^{2}+cn+d$. Os valores de $n=0$ a $n=3$ determinam esse polinômio de forma única (quatro pontos, quatro coeficientes). Como $p(0)=0$, temos $d=0$. A terceira diferença de um cúbico vale $6a$, logo $6a=2$ e $a=\tfrac13$. As condições $p(1)=3$ e $p(2)=11$ dão $b+c=\tfrac83$ e $2b+c=\tfrac{25}{6}$, de onde $b=\tfrac32$ e $c=\tfrac76$. Portanto
+$$p(n)=\frac{n^{3}}{3}+\frac{3n^{2}}{2}+\frac{7n}{6}=\frac{2n^{3}+9n^{2}+7n}{6}=\frac{n(n+1)(2n+7)}{6}.$$
+O valor $n=4$ não foi usado no ajuste e serve de teste independente: $p(4)=\frac{4\cdot5\cdot15}{6}=50=S(4)$.
+\end{examplebox}
+
+O ajuste acima \textbf{não} é uma prova: ele apenas produziu uma candidata. O enunciado a certificar é o seguinte.
+
+\begin{teoremabox}{118}{Soma Fechada de i vezes i Mais 2}
+Para todo inteiro $n\ge 1$,
+$$\sum_{i=1}^{n} i(i+2)\;=\;\frac{n(n+1)(2n+7)}{6}.$$
+\end{teoremabox}
+
+\begin{warningbox}{Observação: Por Que Não Usar a Linearidade Direto}
+Poderíamos obter o Teorema 118 sem indução: $\sum i(i+2)=\sum i^{2}+2\sum i$, e bastaria substituir as fórmulas já conhecidas de $\sum i^{2}$ e $\sum i$. Vamos, deliberadamente, provar a identidade do zero por indução, para treinar o método em um caso novo. A linearidade reaparecerá como verificação independente no Exemplo 450.
+\end{warningbox}
+
+%% --- Seção 3: Dedução ------------------------------------------------
+\subsection{Dedução: Certificando a Identidade}
+\label{sec:ch6-m4-deducao}
+
+\subsubsection*{Demonstração Didática 126: Certificando a Soma de i vezes i Mais 2}
+
+\textbf{1. O que queremos provar.} O Teorema 118: para todo $n\ge1$, $\sum_{i=1}^{n} i(i+2)=\frac{n(n+1)(2n+7)}{6}$. Chamamos esta proposição de $P(n)$.
+
+\textbf{2. Estratégia.} Indução simples sobre $n$. No passo indutivo, separamos o último termo da soma até $k+1$, substituímos a soma dos $k$ primeiros termos pela hipótese de indução (HI) e reduzimos a verificação a uma conta de álgebra. Dica prática: o fator $(k+1)$ aparece nas duas parcelas, e colocá-lo em evidência evita expandir tudo.
+
+\textbf{3. Fatos utilizados.} (i) A soma até $k+1$ é a soma até $k$ mais o termo de índice $k+1$ (separação do último termo, Módulo 1). (ii) A hipótese de indução $P(k)$. (iii) Fatoração do trinômio $2k^{2}+13k+18$, cujas raízes são $-2$ e $-\tfrac92$, o que dá $2(k+2)\bigl(k+\tfrac92\bigr)=(k+2)(2k+9)$.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+\textbf{Passo base ($n=1$).} O lado esquerdo vale $1\cdot(1+2)=3$ e o lado direito vale $\frac{1\cdot2\cdot9}{6}=\frac{18}{6}=3$. Logo $P(1)$ é verdadeira.
+
+\textbf{Hipótese de indução.} Seja $k\ge1$ arbitrário e suponha
+$$\sum_{i=1}^{k} i(i+2)=\frac{k(k+1)(2k+7)}{6}.$$
+
+\textbf{Objetivo.} Substituindo $n$ por $k+1$ na fórmula, devemos mostrar que $\sum_{i=1}^{k+1} i(i+2)=\frac{(k+1)(k+2)(2k+9)}{6}$.
+
+\textbf{Passo indutivo.} O termo de índice $k+1$ é $(k+1)\bigl((k+1)+2\bigr)=(k+1)(k+3)$. Assim,
+\begin{align*}
+\sum_{i=1}^{k+1} i(i+2) &= \sum_{i=1}^{k} i(i+2) + (k+1)(k+3)\\
+&= \frac{k(k+1)(2k+7)}{6} + (k+1)(k+3) \qquad \text{(pela HI)}\\
+&= (k+1)\cdot\frac{k(2k+7)+6(k+3)}{6}\\
+&= (k+1)\cdot\frac{2k^{2}+13k+18}{6}.
+\end{align*}
+Fatorando o trinômio, $2k^{2}+13k+18=(k+2)(2k+9)$ (basta expandir: $2k^{2}+9k+4k+18$). Logo
+$$\sum_{i=1}^{k+1} i(i+2)=\frac{(k+1)(k+2)(2k+9)}{6}.$$
+Como $(k+1)+1=k+2$ e $2(k+1)+7=2k+9$, esta é exatamente $P(k+1)$. Pelo PIF, $P(n)$ vale para todo $n\ge1$. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona.} Supondo $P(k)$, o passo indutivo equivale a verificar que $f(k+1)-f(k)=a(k+1)$, onde $f(n)=\frac{n(n+1)(2n+7)}{6}$ e $a(i)=i(i+2)$. De fato,
+$$f(k+1)-f(k)=\frac{(k+1)}{6}\bigl[(k+2)(2k+9)-k(2k+7)\bigr]=\frac{(k+1)(6k+18)}{6}=(k+1)(k+3).$$
+Note que a verificação é uma identidade \emph{local}, entre valores consecutivos de $f$, e não depende de como a fórmula foi descoberta: o ajuste do Exemplo 449 é irrelevante para a validade, e a indução cuida de propagar a verdade de um valor ao próximo, sem exceção.
+
+\textbf{6. Onde aparece na Computação.} Toda vez que um custo acumulado é expresso por uma fórmula fechada (laços aninhados, somas de prefixos, análise de recorrências), a fórmula só entra na análise de algoritmos depois de certificada por este mesmo roteiro: base, hipótese, passo e álgebra.
+
+%% --- Seção 4: Exemplos Matemáticos ------------------------------------
+\subsection{Exemplos Matemáticos, Visual e Computacional}
+\label{sec:ch6-m4-exemplos-mat}
+
+\begin{examplebox}{Exemplo 450: Aplicação Numérica Direta}
+\textbf{Problema.} Calcule $1\cdot3+2\cdot4+3\cdot5+\dots+50\cdot52$.
+
+\textbf{Solução.} Reconhecemos o termo geral $i(i+2)$ e a soma $\sum_{i=1}^{50} i(i+2)$. Pelo Teorema 118, com $n=50$ (e $2n+7=107$),
+$$\sum_{i=1}^{50} i(i+2)=\frac{50\cdot51\cdot107}{6}=\frac{272\,850}{6}=\mathbf{45\,475}.$$
+
+\textbf{Verificação independente (linearidade).} $\sum_{i=1}^{50} i^{2}=\frac{50\cdot51\cdot101}{6}=42\,925$ e $2\sum_{i=1}^{50} i=2\cdot1\,275=2\,550$; a soma é $42\,925+2\,550=45\,475$, em acordo com o resultado.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 451: Otimizando um Laço com o Teorema de Maurolico}
+O Teorema de Maurolico (Módulo 3), $\sum_{i=1}^{n}(2i-1)=n^{2}$, permite trocar um laço de $100$ repetições por uma única instrução:
+$$\sum_{i=1}^{100}(2i-1)=100^{2}=\mathbf{10\,000}.$$
+Em termos de custo, passamos de $\Theta(n)$ para $\Theta(1)$ quando o laço percorre os $n$ primeiros ímpares. O ganho só é legítimo porque a identidade foi certificada para todo $n$.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 452: Consultas de Intervalo como Diferença de Alturas}
+Seja $F(n)=\sum_{i=1}^{n} i(i+2)$, com $F(0)=0$. A Figura \ref{fig:ch6-m4-prefixos} mostra $F(n)$ como a altura de uma coluna, para $n=0,\dots,5$: os valores são $0,3,11,26,50,85$. A soma dos termos de índices $3$ a $5$ é $15+24+35=74$, que é exatamente a diferença de alturas $F(5)-F(2)=85-11$. Esta é a ideia geométrica por trás das consultas de intervalo: a parte \emph{nova} entre duas colunas é o que se quer somar.
+\end{examplebox}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.5cm,y=0.5mm]
+  \draw[->] (-0.6,0) -- (6.2,0) node[right] {$n$};
+  \draw[->] (-0.6,0) -- (-0.6,100) node[above] {$F(n)$};
+  \foreach \xx/\hh in {0/0,1/3,2/11,3/26,4/50,5/85} {
+    \draw[fill=blue!15,draw=blue!60] (\xx-0.3,0) rectangle (\xx+0.3,\hh);
+    \node[below] at (\xx,0) {\xx};
+    \node[above] at (\xx,\hh) {\hh};
+  }
+  \draw[fill=orange!45,draw=orange!80!black] (4.7,11) rectangle (5.3,85);
+  \draw[dashed] (2.3,11) -- (4.7,11);
+  \draw[<->] (5.6,11) -- (5.6,85);
+  \node[right,align=left] at (5.65,48) {$F(5)-F(2)$\\$=85-11=74$};
+\end{tikzpicture}
+\caption{Valores de $F(n)=\sum_{i=1}^{n} i(i+2)$ como alturas de colunas. A parte destacada da coluna $n=5$ é a soma dos termos de índices $3$ a $5$, igual a $F(5)-F(2)$.}
+\label{fig:ch6-m4-prefixos}
+\end{figure}
+
+Antes de seguir, vale um experimento: o computador pode \emph{descobrir} a conjectura e também mostrar por que testar não basta.
+
+\begin{computationalbox}{Bloco Computacional 156: Testando e Descobrindo a Conjectura}
+\textbf{Problema.} Recuperar a forma polinomial de $S(n)=\sum_{i=1}^{n} i(i+2)$ por diferenças finitas, compará-la com o Teorema 118 e mostrar que uma conjectura \emph{falsa} pode coincidir com $S(n)$ em vários valores.
+
+\textbf{Modelagem Matemática.} Para um polinômio, a fórmula de Newton (resultado clássico) diz que $S(n)=\sum_{j}\Delta^{j}S(0)\binom{n}{j}$, com $\Delta^{j}S(0)$ a $j$-ésima diferença em $n=0$. A conjectura falsa é $S(n)+n(n-1)(n-2)(n-3)(n-4)$, que só difere de $S(n)$ para $n\ge5$.
+
+\textbf{Algoritmo.} Calcular $S(0),\dots,S(4)$ e as diferenças; avaliar Newton contra a fórmula fechada para $n\le1000$; buscar a primeira discrepância da conjectura falsa.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+from math import comb
+
+def soma_quad(n):
+    return sum(i * (i + 2) for i in range(1, n + 1))
+
+def formula_quad(n):
+    return n * (n + 1) * (2 * n + 7) // 6
+
+valores = [soma_quad(n) for n in range(5)]
+niveis, degrau = [], valores
+while degrau:
+    niveis.append(degrau[0])
+    degrau = [y - x for x, y in zip(degrau, degrau[1:])]
+
+def newton(n):
+    return sum(c * comb(n, j) for j, c in enumerate(niveis))
+
+def conjectura_falsa(n):
+    return formula_quad(n) + n * (n - 1) * (n - 2) * (n - 3) * (n - 4)
+
+print("valores:", valores, "diferencas:", niveis)
+print("newton confere:", all(newton(n) == formula_quad(n) for n in range(1001)))
+n_falha = next(n for n in range(1, 100) if conjectura_falsa(n) != soma_quad(n))
+print("falsa falha em n =", n_falha, ":", conjectura_falsa(n_falha), "contra", soma_quad(n_falha))
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 156 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+valores: [0, 3, 11, 26, 50] diferencas: [0, 3, 5, 2, 0]
+newton confere: True
+falsa falha em n = 5 : 205 contra 85
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} As diferenças $0,3,5,2,0$ dizem que $S(n)=3\binom{n}{1}+5\binom{n}{2}+2\binom{n}{3}$, um cúbico que coincide com $\frac{n(n+1)(2n+7)}{6}$ em todos os $n\le1000$ testados. A divisão inteira \texttt{//6} é exata porque a identidade garante que o produto é múltiplo de $6$ (a soma é um inteiro). Como a primeira discrepância (variável \texttt{n\_falha}) ocorre em $n=5$ (a busca começa em $n=1$), a conjectura falsa coincide com $S(n)$ para $n=1,\dots,4$; em $n=5$ ela dá $205$ no lugar de $85$ (diferença $5!=120$).
+
+\textbf{Complexidade (Big-O).} \texttt{soma\_quad(n)} custa $O(n)$; a verificação até $M=1000$ chama a soma direta $M+1$ vezes e custa $O(M^{2})$. Avaliar \texttt{newton(n)} custa $O(d)$, com $d=4$ fixo.
+
+\textbf{Reflexão.} A verificação pode cair para $O(M)$ acumulando a soma de forma incremental. Mais importante: nenhum teste finito, por maior que seja, substitui a indução, pois a falha da conjectura falsa só aparece depois da amostra inicial.
+\end{computationalbox}
+
+\begin{warningbox}{Testar Não É Certificar}
+O Bloco Computacional 156 mostra que uma expressão falsa pode coincidir com a soma verdadeira nos primeiros valores. Testes servem para \emph{formular} e \emph{refutar} conjecturas; apenas a indução (base mais passo) as \emph{certifica} para todo $n$.
+\end{warningbox}
+
+%% --- Seção 5: Exemplos CS/DS ----------------------------------------------
+\subsection{Aplicações Computacionais: Consultas em Tempo Constante}
+\label{sec:ch6-m4-exemplos-cs}
+
+Os dois exemplos a seguir usam a mesma ferramenta: uma fórmula de soma de prefixos certificada permite responder à soma de qualquer intervalo com uma subtração.
+
+\begin{teoremabox}{119}{Consulta de Intervalo por Prefixos}
+Seja $S(n)=\sum_{i=1}^{n} a(i)$ para $n\ge1$, com $S(0)=0$ (soma vazia). Para todos os inteiros $1\le L\le R$,
+$$\sum_{i=L}^{R} a(i)=S(R)-S(L-1).$$
+Em particular, se $S(n)=f(n)$ para todo $n\ge1$ (fórmula certificada) e $f(0)=0$, então $\sum_{i=L}^{R} a(i)=f(R)-f(L-1)$.
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 127: Consulta de Intervalo por Prefixos}
+
+\textbf{1. O que queremos provar.} Que a soma dos termos de índices $L$ a $R$ é a diferença entre dois prefixos.
+
+\textbf{2. Estratégia.} Dividir a soma de $1$ até $R$ em duas partes, a que termina em $L-1$ e a que vai de $L$ a $R$, e isolar a segunda por subtração.
+
+\textbf{3. Fatos utilizados.} A separação de um intervalo de índices em dois intervalos consecutivos (Módulo 1) e a convenção de que a soma vazia vale $0$.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+Como $L-1\ge0$, o intervalo $1,\dots,R$ se divide em $1,\dots,L-1$ e $L,\dots,R$. Assim,
+$$S(R)=S(L-1)+\sum_{i=L}^{R} a(i).$$
+Se $L=1$, a primeira parcela é a soma vazia, que vale $0=S(0)$, de modo que a igualdade continua válida. Subtraindo $S(L-1)$ de ambos os lados, obtemos $\sum_{i=L}^{R} a(i)=S(R)-S(L-1)$. Para a segunda afirmação, basta trocar $S(R)$ por $f(R)$ e $S(L-1)$ por $f(L-1)$, o que é permitido porque $S(n)=f(n)$ para $n\ge1$ e $S(0)=0=f(0)$. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona.} O prefixo $S(R)$ acumula tudo até $R$; subtrair $S(L-1)$ retira exatamente o que veio antes do intervalo. É a mesma ideia da Figura \ref{fig:ch6-m4-prefixos}.
+
+\textbf{6. Onde aparece na Computação.} Em somas de prefixos sobre vetores, histogramas acumulados, consultas de intervalo em bancos de dados e séries temporais, e em processamento de imagens (imagens integrais).
+
+\begin{examplebox}{Exemplo 453: Painel de Observabilidade em Tempo Real}
+\textbf{Contexto.} Você mantém um painel de observabilidade para uma API de altíssimo tráfego. Para cada segundo $i$ desde o início da coleta, o sistema calcula uma métrica de ``pressão acumulada de fila'' modelada por $i(i+2)$, um termo quadrático que penaliza picos \emph{crescentes} de latência sustentada. Durante um incidente ativo, os analistas de plantão disparam, centenas de vezes por segundo, consultas do tipo: ``qual foi a pressão acumulada entre o segundo $L$ e o segundo $R$ do incidente?''
+
+\textbf{Modelagem.} A consulta é $Q(L,R)=\sum_{i=L}^{R} i(i+2)$.
+
+\textbf{Problema de desempenho.} Recalcular $Q(L,R)$ termo a termo, a cada consulta, custa $O(R-L)$, o que é inviável sob essa carga quando o incidente já dura milhares de segundos.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 453 (continuação): Solução com a Fórmula Certificada}
+\textbf{Solução.} Defina $F(n)=\frac{n(n+1)(2n+7)}{6}$, a fórmula certificada pelo Teorema 118. Como $F(0)=0$, o Teorema 119 dá
+$$Q(L,R)=F(R)-F(L-1),$$
+uma subtração em $O(1)$. Só podemos confiar nesse atalho porque a identidade foi provada por indução para \emph{qualquer} $n$, e não apenas para os valores pequenos que testamos.
+
+\textbf{Aplicação numérica} (segundos $151$ a $201$):
+\begin{align*}
+F(201)&=\frac{201\cdot202\cdot409}{6}=\frac{16\,606\,218}{6}=2\,767\,703,\\
+F(150)&=\frac{150\cdot151\cdot307}{6}=\frac{6\,953\,550}{6}=1\,158\,925,\\
+Q(151,201)&=2\,767\,703-1\,158\,925=\mathbf{1\,608\,778}.
+\end{align*}
+\textbf{Ponto central.} A resposta sai em tempo constante, inclusive para um segundo muito distante, caso que ninguém testaria manualmente (com a ressalva de aritmética do aviso ao final desta seção).
+\end{examplebox}
+
+\medskip
+O segundo exemplo combina duas parcelas e exige uma nova fórmula fechada.
+
+\begin{examplebox}{Exemplo 454: Detecção de Anomalias em Tempo Real}
+\textbf{Contexto.} Você é engenheiro de \textit{Site Reliability} em uma fintech que processa mais de $500\,000$ transações por segundo. O monitoramento gera, para cada segundo $i$ de operação, uma métrica de \textbf{risco acumulado} modelada por $R(i)=i(i+2)+3i$, em que:
+\begin{itemize}
+  \item $i(i+2)$ representa a pressão de fila por retentativas de transações falhas que se acumulam;
+  \item $3i$ representa o custo computacional de verificação de integridade, que escala linearmente.
+\end{itemize}
+\textbf{Consulta.} ``Qual foi o risco acumulado entre o minuto $42$ e o minuto $57$ do incidente?'' Em segundos, isso corresponde a $\sum_{i=2520}^{3420} R(i)$, uma janela de $3420-2520+1=901$ termos.
+
+\textbf{Restrição de desempenho.} O painel deve responder em até $50$ ms por consulta. Calculada termo a termo, a janela exige $901$ somas. Com $100$ analistas consultando a cada $2$ segundos (isto é, $50$ consultas por segundo), isso são cerca de $4{,}5\times10^{4}$ somas por segundo: ainda tolerável neste tamanho de janela, mas o custo direto cresce com $R-L$, enquanto o da fórmula fechada não depende dele.
+\end{examplebox}
+
+Precisamos de uma fórmula para $\sum_{i=1}^{n} R(i)$. Ela sai da linearidade, combinada com duas identidades já certificadas.
+
+\begin{teoremabox}{120}{Fórmula Fechada do Risco Acumulado}
+Para $R(i)=i(i+2)+3i$ e todo inteiro $n\ge1$,
+$$\sum_{i=1}^{n} R(i)=\frac{n(n+1)(n+8)}{3}.$$
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 128: Fórmula Fechada do Risco Acumulado}
+
+\textbf{1. O que queremos provar.} A identidade do Teorema 120 para todo $n\ge1$.
+
+\textbf{2. Estratégia.} Separar a soma em duas parcelas pela linearidade, aplicar a cada uma a fórmula já certificada e simplificar.
+
+\textbf{3. Fatos utilizados.} Linearidade do somatório (Módulo 1); o Teorema 118; e a fórmula de Gauss $\sum_{i=1}^{n} i=\frac{n(n+1)}{2}$, certificada por indução no Módulo 3.
+
+\textbf{4. A demonstração.}
+
+\begin{teoremabox}{0}{}
+Pela linearidade,
+$$\sum_{i=1}^{n} R(i)=\sum_{i=1}^{n} i(i+2)+3\sum_{i=1}^{n} i.$$
+Aplicando o Teorema 118 e a fórmula de Gauss:
+\begin{align*}
+\sum_{i=1}^{n} R(i)&=\frac{n(n+1)(2n+7)}{6}+3\cdot\frac{n(n+1)}{2}
+=\frac{n(n+1)(2n+7)+9\,n(n+1)}{6}\\
+&=\frac{n(n+1)(2n+16)}{6}=\frac{n(n+1)(n+8)}{3}.
+\end{align*}
+Como a igualdade vale para todo $n\ge1$, o teorema está demonstrado. \fimprova
+\end{teoremabox}
+
+\textbf{5. Por que funciona.} Cada parcela já tinha sido certificada para todo $n$; a linearidade apenas as soma, de modo que o resultado herda a garantia. Um teste rápido: para $n=1$, $R(1)=3+3=6$ e $\frac{1\cdot2\cdot9}{3}=6$; para $n=2$, $6+14=20$ e $\frac{2\cdot3\cdot10}{3}=20$.
+
+\textbf{6. Onde aparece na Computação.} Na composição de custos: quando o custo total de um sistema é a soma de componentes certificados, a fórmula do total é obtida por álgebra, sem nova indução.
+
+\begin{examplebox}{Exemplo 454 (continuação): Solução e Análise}
+Defina $G(n)=\frac{n(n+1)(n+8)}{3}$. Pelos Teoremas 119 e 120, e com $G(0)=0$,
+$$\sum_{i=2520}^{3420} R(i)=G(3420)-G(2519).$$
+\begin{align*}
+G(3420)&=\frac{3420\cdot3421\cdot3428}{3}=\frac{11\,699\,820\cdot3428}{3}=\frac{40\,106\,982\,960}{3}=13\,368\,994\,320,\\
+G(2519)&=\frac{2519\cdot2520\cdot2527}{3}=\frac{6\,347\,880\cdot2527}{3}=\frac{16\,041\,092\,760}{3}=5\,347\,030\,920,
+\end{align*}
+$$\sum_{i=2520}^{3420} R(i)=13\,368\,994\,320-5\,347\,030\,920=\mathbf{8\,021\,963\,400}.$$
+\textbf{Análise de desempenho.}
+\begin{itemize}
+  \item \textbf{Complexidade por consulta:} $O(1)$, com poucas multiplicações e uma subtração.
+  \item \textbf{Tempo de resposta:} poucas operações aritméticas, ordens de grandeza abaixo do SLA de $50$ ms (valor a ser medido no ambiente real).
+  \item \textbf{Escalabilidade:} o custo não cresce com o tamanho do intervalo, desde que a aritmética comporte os valores (ver o aviso ao final).
+  \item \textbf{Confiabilidade:} a fórmula foi \textbf{certificada por indução}, o que garante corretude para \emph{qualquer} $n$ dentro do modelo $R(i)$.
+\end{itemize}
+\end{examplebox}
+
+Agora o experimento computacional que confere os dois exemplos e investiga o limite da aritmética de $64$ bits.
+
+\begin{computationalbox}{Bloco Computacional 157: Consultas de Intervalo e Limites de 64 Bits}
+\textbf{Problema.} Implementar as consultas dos Exemplos 453 e 454 por prefixos, compará-las com o cálculo direto e descobrir até que $n$ a avaliação cabe em inteiros de $64$ bits com sinal.
+
+\textbf{Modelagem Matemática.} $F(n)=\frac{n(n+1)(2n+7)}{6}$ e $G(n)=\frac{n(n+1)(n+8)}{3}$; consulta $=$ prefixo$(R)-$prefixo$(L-1)$ (Teorema 119). O maior inteiro com sinal de $64$ bits é $2^{63}-1$.
+
+\textbf{Algoritmo.} (1) Definir os prefixos e as consultas. (2) Definir os cálculos diretos. (3) Conferir as duas versões nos casos dos exemplos e em todas as consultas com $1\le L\le R\le40$. (4) Achar, por busca binária, o maior $n$ cujo produto (antes da divisão) cabe em $2^{63}-1$.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+INT64_MAX = 2**63 - 1
+
+def prefixo_pressao(n):
+    return n * (n + 1) * (2 * n + 7) // 6
+
+def prefixo_risco(n):
+    return n * (n + 1) * (n + 8) // 3
+
+def consulta_pressao(L, R):
+    return prefixo_pressao(R) - prefixo_pressao(L - 1)
+
+def consulta_risco(L, R):
+    return prefixo_risco(R) - prefixo_risco(L - 1)
+
+def pressao_direta(L, R):
+    return sum(i * (i + 2) for i in range(L, R + 1))
+
+def risco_direto(L, R):
+    return sum(i * (i + 2) + 3 * i for i in range(L, R + 1))
+
+def maior_n_int64(produto):
+    baixo, alto = 1, 10**8
+    while baixo < alto:
+        meio = (baixo + alto + 1) // 2
+        if produto(meio) <= INT64_MAX:
+            baixo = meio
+        else:
+            alto = meio - 1
+    return baixo
+
+print("painel:", consulta_pressao(151, 201), pressao_direta(151, 201))
+print("risco:", consulta_risco(2520, 3420), risco_direto(2520, 3420))
+print("todas as consultas 1..40 conferem:",
+      all(consulta_risco(L, R) == risco_direto(L, R)
+          for L in range(1, 41) for R in range(L, 41)))
+print("max n (produto F):", maior_n_int64(lambda n: n * (n + 1) * (2 * n + 7)))
+print("max n (produto G):", maior_n_int64(lambda n: n * (n + 1) * (n + 8)))
+print("F(10**7) cabe em int64?", prefixo_pressao(10**7) <= INT64_MAX)
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 157 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+painel: 1608778 1608778
+risco: 8021963400 8021963400
+todas as consultas 1..40 conferem: True
+max n (produto F): 1664509
+max n (produto G): 2097149
+F(10**7) cabe em int64? False
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} As consultas por prefixos coincidem com o cálculo direto nos dois exemplos e em todas as consultas pequenas, e os valores $1\,608\,778$ e $8\,021\,963\,400$ são os dos Exemplos 453 e 454. Em Python os inteiros têm precisão arbitrária, então $F(10^{7})$ é calculado sem problema; em linguagens com inteiros de $64$ bits (C, Java) o produto $n(n+1)(2n+7)$ já estoura para $n>1\,664\,509$, e $n(n+1)(n+8)$ para $n>2\,097\,149$.
+
+\textbf{Complexidade (Big-O).} Cada consulta por prefixos faz um número fixo de operações aritméticas: $O(1)$. O cálculo direto custa $O(R-L)$. A busca binária faz $O(\log 10^{8})$ avaliações.
+
+\textbf{Reflexão.} Para valores maiores, pode-se usar inteiros de $128$ bits ou de precisão arbitrária, ou aritmética modular se apenas o resto for necessário. Outra opção é dividir os fatores por $2$ e por $3$ \emph{antes} de multiplicar, o que adia o estouro intermediário, mas não o do valor final.
+\end{computationalbox}
+
+\begin{warningbox}{Limites do Modelo e da Aritmética de 64 Bits}
+A certificação por indução garante a identidade \emph{matemática} para todo $n$; ela não garante que o modelo $R(i)=i(i+2)+3i$ descreva o sistema real, nem que o computador comporte os números. Quanto à aritmética: o valor final de $F(n)$ ou $G(n)$, da ordem de $n^{3}/3$, só cabe em $64$ bits com sinal até $n$ da ordem de $3\times10^{6}$ (cerca de $35$ dias de coleta em segundos), e o produto intermediário estoura antes, como mostrou o Bloco Computacional 157. Para o segundo $10^{7}$ de um incidente (cerca de $116$ dias), é preciso aritmética mais larga.
+\end{warningbox}
+
+
+\makeatletter
+\ifdefined\teoremabox\else
+  \newtcolorbox{tbx@com}[2]{colback=blue!4!white,colframe=blue!55!black,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,title={Teorema #1: #2},fonttitle=\bfseries\small}
+  \newtcolorbox{tbx@sem}{colback=gray!6!white,colframe=gray!60!black,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+  \newenvironment{teoremabox}[2]{%
+    \ifnum#1=0
+      \def\tbx@bgn{\begin{tbx@sem}}%
+      \def\tbx@fin{\end{tbx@sem}}%
+    \else
+      \def\tbx@bgn{\begin{tbx@com}{#1}{#2}}%
+      \def\tbx@fin{\end{tbx@com}}%
+    \fi
+    \tbx@bgn}{\tbx@fin}
+\fi
+\makeatother
+\providecommand{\fimprova}{\hfill\rule{1ex}{1ex}}
+
+%% ===== Seção 6: Código Python ==================================================
+\subsection{Código Python: Consulta de Intervalo em Tempo Constante}
+\label{sec:ch6-m4-codigo}
+
+O painel de observabilidade do Exemplo 453 e a detecção de anomalias do Exemplo 454 dependem de duas garantias distintas. A primeira é \emph{matemática}: a fórmula $F(n)$ vale para todo $n$, o que o Teorema 118 certifica por indução. A segunda é de \emph{engenharia}: o código implementa exatamente essa fórmula e responde a consultas de intervalo sem reintroduzir o laço que a fórmula eliminou. A indução não protege contra erro de transcrição, deslocamento de índice (usar $F(L)$ no lugar de $F(L-1)$) ou escolha de representação numérica. Nesta seção, o teste em faixa limitada assume o papel correto: não certifica nada, mas vigia a implementação.
+
+\begin{computationalbox}{Bloco Computacional 158: Consulta de Intervalo por Prefixos}
+\textbf{Problema.} Responder consultas $\sum_{i=L}^{R} i(i+2)$ sem percorrer o intervalo e conferir a implementação contra a soma direta.
+
+\textbf{Modelagem Matemática.} Seja $F(n)=\sum_{i=1}^{n} i(i+2)=\dfrac{n(n+1)(2n+7)}{6}$ (Teorema 118), com $F(0)=0$. Pelo Teorema 119, $\sum_{i=L}^{R} i(i+2)=F(R)-F(L-1)$ para $1\le L\le R$.
+
+\textbf{Algoritmo.} (i) Calcular $F$ por uma expressão inteira. (ii) Comparar $F(n)$ com a soma direta para $n=0,\dots,300$. (iii) Responder uma consulta com duas avaliações de $F$ e comparar com a soma direta do intervalo.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def F_fechada(n):
+    """Forma fechada certificada por inducao (Modulo 4)."""
+    return n * (n + 1) * (2 * n + 7) // 6
+
+def F_bruta(n):
+    return sum(i * (i + 2) for i in range(1, n + 1))
+
+def consulta_intervalo(L, R):
+    """Soma de i*(i+2) para L <= i <= R, com duas avaliacoes."""
+    return F_fechada(R) - F_fechada(L - 1)
+
+for n in range(0, 301):
+    assert F_fechada(n) == F_bruta(n)
+
+L, R = 151, 201
+direto = sum(i * (i + 2) for i in range(L, R + 1))
+rapido = consulta_intervalo(L, R)
+print("Termos no intervalo:", R - L + 1)
+print("Soma direta:", direto)
+print("Soma por prefixos:", rapido)
+print("Iguais:", direto == rapido)
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 158 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+Termos no intervalo: 51
+Soma direta: 1608778
+Soma por prefixos: 1608778
+Iguais: True
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} O intervalo tem $201-151+1=51$ termos, e as duas somas coincidem em $1\,608\,778$, o mesmo valor do Exemplo 453. O laço de asserções não demonstra a fórmula: ele verifica que a transcrição para código preservou o que o Teorema 118 já garante. Se a expressão tivesse sido digitada com \texttt{2 * n + 6}, a asserção falharia já em $n=1$ (a divisão inteira daria 2 em vez de 3). Se a consulta usasse $F(L)$ no lugar de $F(L-1)$, a comparação do intervalo falharia.
+
+\textbf{Complexidade (Big-O).} \texttt{consulta\_intervalo} faz um número constante de operações aritméticas, isto é, $O(1)$ operações; em Python cada operação custa tempo proporcional ao número de dígitos do operando, que cresce como $\log R$. A soma direta custa $\Theta(R-L+1)$. O laço de verificação soma $\sum_{n=1}^{300} n = 45\,150$ termos no total, ou seja, $O(M^2)$ para $M=300$ valores de $n$.
+
+\textbf{Reflexão.} Sem forma fechada, o mesmo desenho funciona com uma tabela de prefixos construída uma única vez em $O(n)$ (por exemplo, com \texttt{itertools.accumulate}), e cada consulta continua em $O(1)$. Se a sequência sofrer atualizações, uma árvore de Fenwick troca o custo por $O(\log n)$ por operação. Em linguagens com inteiros de largura fixa, é preciso conferir o estouro do produto intermediário, como mostrou o Bloco 157.
+\end{computationalbox}
+
+%% ===== Seção 7: Exemplo Matemático 5 ==========================================
+\subsection{Exemplo Matemático 5: Soma Harmônica Discreta}
+\label{sec:ch6-m4-harmonica}
+
+Um serviço que reexecuta tarefas falhas precisa estimar quantas tentativas cobrem 99\% das tarefas. Se um modelo estilizado atribui à tentativa $i$ a probabilidade de parada $\frac{1}{i(i+1)}$ (desenvolvido no Exemplo 457), a resposta depende de uma soma de frações, e nenhuma fórmula polinomial do Módulo 4 se aplica, porque os termos agora \emph{decrescem}. A soma de $\frac1i$, a série harmônica, cresce como $\ln n$ e não tem forma fechada elementar. A soma de $\frac{1}{i(i+1)}$, ao contrário, tem forma fechada simples e é limitada por 1 para qualquer $n$. Essa diferença decide se o custo total de um processo é limitado ou ilimitado.
+
+\begin{teoremabox}{121}{Soma Harmônica Discreta}
+Para todo inteiro $n\ge 1$,
+$$\sum_{i=1}^{n}\frac{1}{i(i+1)}=\frac{n}{n+1}.$$
+\end{teoremabox}
+
+\textbf{Interpretação computacional.} Um laço que acumula os termos $\frac{1}{i(i+1)}$ nunca ultrapassa 1, por maior que seja $n$, e o que falta para completar 1 depois de $n$ termos é exatamente $\frac{1}{n+1}$. Para um algoritmo cujo $i$-ésimo passo custa $\frac{1}{i(i+1)}$, o custo total é limitado por uma constante, ao contrário do que ocorre com custos $\frac1i$, que somam $\Theta(\log n)$.
+
+\subsubsection*{Demonstração Didática 129: Soma Harmônica Discreta}
+
+\textbf{O que queremos provar?} Que $P(n)$: $\sum_{i=1}^{n}\frac{1}{i(i+1)}=\frac{n}{n+1}$ é verdadeira para todo $n\ge1$.
+
+\textbf{Qual a estratégia?} Indução matemática simples: a fórmula já está dada, então basta certificá-la. O passo indutivo soma o termo $(k+1)$ ao lado direito de $P(k)$ e reorganiza a fração até obter o lado direito de $P(k+1)$.
+
+\textbf{Fatos utilizados.} A definição do somatório (separação do último termo), a hipótese de indução e a identidade $k(k+2)+1=(k+1)^2$.
+
+\textbf{A demonstração.}
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=1$).} O lado esquerdo vale $\frac{1}{1\cdot2}=\frac12$ e o lado direito vale $\frac{1}{1+1}=\frac12$. Logo $P(1)$ é verdadeira.
+
+\textbf{Hipótese de indução.} Para algum $k\ge1$, $\displaystyle\sum_{i=1}^{k}\frac{1}{i(i+1)}=\frac{k}{k+1}$.
+
+\textbf{Passo indutivo.} Separando o último termo e usando a hipótese,
+\begin{align*}
+\sum_{i=1}^{k+1}\frac{1}{i(i+1)} &= \frac{k}{k+1}+\frac{1}{(k+1)(k+2)} = \frac{k(k+2)+1}{(k+1)(k+2)}\\
+&= \frac{(k+1)^2}{(k+1)(k+2)} = \frac{k+1}{k+2} = \frac{k+1}{(k+1)+1}.
+\end{align*}
+Isso é exatamente $P(k+1)$. Pelo Princípio da Indução Matemática, $P(n)$ vale para todo $n\ge1$. \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona?} A indução \emph{confirma} a fórmula, mas não a descobre. A descoberta vem da decomposição em frações parciais $\frac{1}{i(i+1)}=\frac1i-\frac1{i+1}$, que se verifica por $\frac{(i+1)-i}{i(i+1)}$. Com ela, a soma colapsa pela fórmula do Módulo 2: sobram apenas o primeiro e o último termo, $1-\frac{1}{n+1}=\frac{n}{n+1}$. Telescopagem e indução chegam à mesma verdade, e cada uma ilumina um aspecto: a primeira explica \emph{de onde vem} a fórmula, a segunda a \emph{certifica} sem exigir que se enxergue o cancelamento.
+
+\textbf{Onde aparece na Computação?} Em análise de algoritmos e de processos aleatórios, sempre que um custo ou uma probabilidade por passo decai como $\frac{1}{i(i+1)}$ e é preciso saber quanto resta (a \emph{cauda}) depois de $n$ passos. O Exemplo 457 usa exatamente isso.
+
+\begin{examplebox}{Exemplo 455: Verificação Numérica da Soma Harmônica}
+Para $n=4$:
+$$\frac{1}{1\cdot2}+\frac{1}{2\cdot3}+\frac{1}{3\cdot4}+\frac{1}{4\cdot5}=\frac12+\frac16+\frac1{12}+\frac1{20}=\frac{30+10+5+3}{60}=\frac{48}{60}=\frac45,$$
+que é $\frac{n}{n+1}$ com $n=4$. Somando mais um termo, $\frac45+\frac1{30}=\frac{24+1}{30}=\frac56$, que é $\frac{n}{n+1}$ com $n=5$. Observe que cada soma parcial fica a $\frac{1}{n+1}$ de distância de 1.
+\end{examplebox}
+
+\begin{warningbox}{Termos Pequenos Não Garantem Soma Limitada}
+Tanto $\frac1i$ quanto $\frac{1}{i(i+1)}$ tendem a zero, mas as somas se comportam de modo oposto. Para a série harmônica, $1+\frac12+\dots+\frac1n\ge\ln(n+1)$, que cresce sem limite. Para $\frac{1}{i(i+1)}$, o Teorema 121 mostra que a soma é $\frac{n}{n+1}<1$ para todo $n$. Em análise de algoritmos, a rapidez com que os termos decaem decide se o custo total é limitado.
+\end{warningbox}
+
+\begin{examplebox}{Exemplo 456: Visualização Geométrica do Colapso}
+Na Figura~\ref{fig:ch6-m4-telescopio}, o segmento de comprimento 1 foi desenhado com 10 cm. Cada termo $\frac{1}{i(i+1)}$ cobre exatamente a parte que ainda faltava: depois de $i-1$ termos faltava $\frac1i$, e o $i$-ésimo termo cobre $\frac1i-\frac1{i+1}$, de modo que passam a faltar $\frac1{i+1}$. Assim, a soma parcial $S_n$ é $1-\frac{1}{n+1}$, que é o enunciado do Teorema 121.
+\end{examplebox}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \fill[blue!10] (0,0) rectangle (5,0.8);
+  \fill[blue!22] (5,0) rectangle (6.667,0.8);
+  \fill[blue!36] (6.667,0) rectangle (7.5,0.8);
+  \fill[blue!50] (7.5,0) rectangle (8,0.8);
+  \fill[gray!15] (8,0) rectangle (10,0.8);
+  \draw (0,0) rectangle (10,0.8);
+  \draw (5,0) -- (5,0.8);
+  \draw (6.667,0) -- (6.667,0.8);
+  \draw (7.5,0) -- (7.5,0.8);
+  \draw (8,0) -- (8,0.8);
+  \node at (2.5,0.4) {$\frac12$};
+  \node[font=\footnotesize] at (5.83,0.4) {$\frac16$};
+  \node[font=\scriptsize] at (7.08,0.4) {$\frac1{12}$};
+  \node[font=\tiny] at (7.75,0.4) {$\frac1{20}$};
+  \node[font=\footnotesize] at (9,0.4) {$1-S_4=\frac15$};
+  \draw (0,0) -- (0,-0.15);
+  \node[anchor=north,font=\footnotesize] at (0,-0.15) {$0$};
+  \draw (5,0) -- (5,-0.15);
+  \node[anchor=north,font=\footnotesize] at (5,-0.15) {$S_1=\frac12$};
+  \draw (6.667,0) -- (6.667,-0.15);
+  \node[anchor=north,font=\footnotesize] at (6.667,-0.15) {$S_2=\frac23$};
+  \draw (7.5,0) -- (7.5,-0.9);
+  \node[anchor=north,font=\footnotesize] at (7.5,-0.9) {$S_3=\frac34$};
+  \draw (8,0) -- (8,-0.15);
+  \node[anchor=north west,font=\footnotesize] at (8,-0.15) {$S_4=\frac45$};
+  \draw (10,0) -- (10,-0.15);
+  \node[anchor=north,font=\footnotesize] at (10,-0.15) {$1$};
+  \draw[<->] (0,1.2) -- (10,1.2);
+  \node[anchor=south,font=\footnotesize] at (5,1.2) {segmento unitário};
+\end{tikzpicture}
+\caption{Colapso telescópico de $\sum \frac{1}{i(i+1)}$: cada termo cobre parte do que faltava para completar 1, e depois de $n$ termos restam $\frac{1}{n+1}$.}
+\label{fig:ch6-m4-telescopio}
+\end{figure}
+
+\begin{examplebox}{Exemplo 457: Cota de Retentativas em Modelo Estilizado}
+\textbf{Problema.} Um orquestrador reexecuta tarefas que falham. Em um modelo estilizado, o número $X$ de tentativas até a conclusão satisfaz $P(X=i)=\frac{1}{i(i+1)}$ para $i\ge1$. Qual teto de tentativas garante que ao menos 99\% das tarefas terminem?
+
+\textbf{Modelagem.} Pelo Teorema 121, $P(X\le n)=\sum_{i=1}^{n}\frac{1}{i(i+1)}=\frac{n}{n+1}$, logo $P(X>n)=\frac{1}{n+1}$.
+
+\textbf{Cálculo.} Exigir $\frac{n}{n+1}\ge0{,}99$ equivale a $\frac{1}{n+1}\le0{,}01$, isto é, $n\ge99$. Para 99,9\%, $n\ge999$. Em geral, para falhar com probabilidade no máximo $\varepsilon$, o teto é $n\ge\frac1\varepsilon-1$.
+
+\textbf{Interpretação.} A cauda é pesada: cada dígito a mais de garantia custa um fator 10 no teto. A média também é problemática: $E[X]=\sum_{i\ge1}i\cdot\frac{1}{i(i+1)}=\sum_{i\ge1}\frac{1}{i+1}$, que é a série harmônica sem o primeiro termo e diverge. Toda tarefa termina com probabilidade 1, mas o tempo médio de conclusão é infinito, e por isso a média amostral de tentativas não se estabiliza (Bloco 159). Este é um modelo estilizado para exercitar a soma, não uma medição de sistema real.
+\end{examplebox}
+
+\begin{computationalbox}{Bloco Computacional 159: Verificação Exata e Simulação da Cauda}
+\textbf{Problema.} Verificar o Teorema 121 em aritmética exata, confirmar os tetos 99 e 999 do Exemplo 457 e observar por simulação a cauda pesada.
+
+\textbf{Modelagem Matemática.} Com $U$ uniforme em $(0,1]$, a variável $X=\lfloor 1/U\rfloor$ satisfaz $P(X\ge i)=P(U\le\frac1i)=\frac1i$, logo $P(X=i)=\frac1i-\frac1{i+1}=\frac{1}{i(i+1)}$, que é o próprio termo telescópico.
+
+\textbf{Algoritmo.} (i) Acumular $\frac{1}{i(i+1)}$ com frações exatas e comparar com $\frac{n}{n+1}$ para $n\le1000$. (ii) Imprimir $P(X\le n)$ para $n=9,99,999$. (iii) Sortear $10^5$ valores de $X$ com semente fixa e comparar frequências.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+import random
+from fractions import Fraction
+
+acumulado = Fraction(0)
+for n in range(1, 1001):
+    acumulado += Fraction(1, n * (n + 1))
+    assert acumulado == Fraction(n, n + 1)
+
+def prob_parada_ate(n):
+    return Fraction(n, n + 1)
+
+print("P(X <= 9):", prob_parada_ate(9))
+print("P(X <= 99):", float(prob_parada_ate(99)))
+print("P(X <= 999):", float(prob_parada_ate(999)))
+
+random.seed(2026)
+amostras = [int(1 / (1.0 - random.random())) for _ in range(100000)]
+for limite in [9, 99, 999]:
+    freq = sum(1 for x in amostras if x <= limite) / len(amostras)
+    print("freq. X <=", limite, ":", freq)
+print("maior amostra:", max(amostras))
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 159 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+P(X <= 9): 9/10
+P(X <= 99): 0.99
+P(X <= 999): 0.999
+freq. X <= 9 : 0.90143
+freq. X <= 99 : 0.99036
+freq. X <= 999 : 0.99902
+maior amostra: 63695
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} As asserções passam: em aritmética exata, as mil somas parciais coincidem com $\frac{n}{n+1}$ (teste, não certificação; a certeza vem do Teorema 121). As frequências simuladas ficam próximas dos valores teóricos $0{,}9$, $0{,}99$ e $0{,}999$, com a variação esperada de uma amostra finita. A maior amostra, 63\,695, mostra a cauda pesada: com $10^5$ sorteios aparecem valores dezenas de milhares de vezes maiores que o teto de 99 tentativas, e é isso que impede a média de se estabilizar. A simulação ilustra o resultado; não o prova.
+
+\textbf{Complexidade (Big-O).} A verificação exata faz $O(n)$ operações com frações cujo tamanho cresce lentamente (logaritmo do denominador). A simulação gera $M=10^5$ amostras em $O(M)$ e as percorre três vezes, para um total de $O(M)$.
+
+\textbf{Reflexão.} Para evitar três varreduras, ordene as amostras uma vez e use busca binária (\texttt{bisect}) para cada limite. Em ponto flutuante, acumular $\frac{1}{i(i+1)}$ termo a termo acumula erro de arredondamento, enquanto a forma fechada $\frac{n}{n+1}$ é um único quociente, numericamente mais estável. Esse é um dos usos práticos de ter a fórmula certificada.
+\end{computationalbox}
+
+%% ===== Seção 8: Síntese e Conexão com a Ciência da Computação ==================
+\subsection{Síntese e Conexão com a Ciência da Computação}
+\label{sec:ch6-m4-conexao}
+
+\begin{definitionbox}{Síntese do Módulo 4}
+\begin{itemize}
+  \item \textbf{Testar não é certificar.} Conferir a fórmula em muitos valores de $n$ pode refutá-la, mas só a indução garante todos os $n$.
+  \item \textbf{Ciclo de trabalho.} Conjecturar (diferenças finitas, valores pequenos), certificar (base e passo indutivo) e usar (consultas por prefixos $F(R)-F(L-1)$ em $O(1)$).
+  \item \textbf{Limites da implementação.} A fórmula certificada não protege contra estouro de inteiros de largura fixa nem contra erro de transcrição; o teste em faixa limitada vigia a implementação.
+  \item \textbf{Duas provas, uma verdade.} Para $\sum\frac{1}{i(i+1)}$, a telescopagem descobre a fórmula e a indução a certifica.
+  \item \textbf{Indução forte.} Recorrências que olham mais de um passo para trás, como a de Fibonacci, pedem hipótese sobre todos os valores anteriores e mais de um caso base.
+\end{itemize}
+\end{definitionbox}
+
+\subsubsection*{Onde o Conteúdo Reaparece no Curso}
+
+\begin{itemize}
+  \item \textbf{Análise de algoritmos:} o custo de laços aninhados é um somatório; a forma fechada, certificada por indução, converte o custo em uma classe de complexidade.
+  \item \textbf{Bancos de dados e análise de dados:} somas acumuladas, como as funções de janela do SQL com \texttt{SUM} e \texttt{OVER}, e a função \texttt{cumsum} de bibliotecas numéricas, respondem agregações por faixa com a mesma subtração de prefixos.
+  \item \textbf{Processamento de imagens:} a tabela de área somada (imagem integral) é a soma de prefixos em duas dimensões e permite somar qualquer retângulo com poucas operações.
+  \item \textbf{Observabilidade e séries temporais:} métricas em janelas deslizantes são consultas de intervalo sobre prefixos.
+  \item \textbf{Estruturas de dados:} se a sequência recebe atualizações, a árvore de Fenwick mantém consultas de prefixo em $O(\log n)$.
+  \item \textbf{Computação paralela:} a soma de prefixos tem versão paralela (varredura ou \emph{scan}), usada em GPUs e em sistemas de processamento distribuído.
+  \item \textbf{Compiladores:} alguns compiladores reconhecem laços de acumulação e os substituem por expressões fechadas, o mesmo raciocínio deste módulo aplicado automaticamente.
+  \item \textbf{Verificação formal:} assistentes de prova baseiam muitas demonstrações em indução, e invariantes de laço são a forma de indução da verificação de programas.
+  \item \textbf{Probabilidade e aleatorização:} somas telescópicas calculam caudas de distribuições, como no Exemplo 457.
+  \item \textbf{Aritmética de computadores:} o estouro de inteiros de 64 bits (Bloco 157) e o erro de ponto flutuante (Bloco 159) lembram que a matemática exata e o código diferem.
+  \item \textbf{Recorrências e recursão:} a sequência de Fibonacci reaparece no teorema de Lamé sobre o algoritmo de Euclides e em recorrências do tamanho mínimo de árvores AVL; nesses casos o que se usa é uma cota \emph{inferior}, provada com o mesmo molde de indução forte.
+\end{itemize}
+
+%% ===== Exercícios ==============================================================
+\subsection{Exercícios Propostos do Módulo 4}
+\label{sec:ch6-m4-exercicios}
+
+\subsubsection*{Nível 1: Fundamentos}
+\begin{enumerate}
+  \item Prove por indução que, para todo $n\ge1$, $\displaystyle\sum_{i=1}^{n} i(i+1)=\frac{n(n+1)(n+2)}{3}$.
+  \item Use o Teorema 118 para calcular $\sum_{i=1}^{6} i(i+2)$ e confirme somando os seis termos.
+\end{enumerate}
+
+\subsubsection*{Nível 2: Compreensão}
+\begin{enumerate}
+  \setcounter{enumi}{2}
+  \item Na consulta por prefixos, por que se subtrai $F(L-1)$ e não $F(L)$? O que acontece quando $L=1$?
+  \item Mostre que $\frac{1}{i(i+1)}=\frac1i-\frac1{i+1}$ e use a fórmula do colapso do Módulo 2 para obter de novo o Teorema 121. Compare com a Demonstração 129: qual das duas provas você usaria para \emph{descobrir} a fórmula, e qual para apenas \emph{confirmá-la}?
+\end{enumerate}
+
+\subsubsection*{Nível 3: Aplicação}
+\begin{enumerate}
+  \setcounter{enumi}{4}
+  \item Uma plataforma de computação em nuvem cobra, no segundo $i$ de uso \textbf{contínuo} e sustentado de uma instância, uma sobretaxa progressiva de \emph{throttling} igual a $i(i+3)$; a penalização cresce com o tempo ininterrupto de uso, o que incentiva o encerramento periódico de instâncias.
+  \textbf{(a)} Prove por indução que $\displaystyle\sum_{i=1}^{n} i(i+3)=\frac{n(n+1)(n+5)}{3}$.
+  \textbf{(b)} Usando a fórmula certificada e a técnica de soma de prefixos, calcule a sobretaxa total acumulada entre o segundo $1000$ e o segundo $1200$ de uso contínuo.
+  \item Sem consultar o Exercício 3 do Módulo 3, re-derive (ou aplique diretamente, se já a conhece) a fórmula de Gauss generalizada $\sum_{i=m}^{n} i=\frac{(n-m+1)(n+m)}{2}$. Use-a, pela técnica de soma de prefixos, para calcular o total dos identificadores inteiros de $2\,048$ a $65\,535$ (faixa de portas TCP/UDP acima de 2\,047, usada aqui como intervalo ilustrativo; a faixa registrada oficial começa em 1\,024).
+\end{enumerate}
+
+\subsubsection*{Nível 4: Desafio}
+\begin{enumerate}
+  \setcounter{enumi}{6}
+  \item A sequência de Fibonacci é definida por $F_0=0$, $F_1=1$ e $F_n=F_{n-1}+F_{n-2}$ para $n\ge2$. A recursão ingênua tem custo exponencial, e a memoização reduz o número de chamadas a $O(n)$ (Bloco 160). Prove por indução forte que $F_n<2^n$ para todo $n\ge0$.
+  \item Prove que, para todo $n\ge1$, $\displaystyle\sum_{i=1}^{n}\frac{1}{i(i+1)(i+2)}=\frac{n(n+3)}{4(n+1)(n+2)}$. Sugestão: decomponha o termo em frações parciais.
+\end{enumerate}
+
+\subsubsection*{Nível 5: Programação}
+\begin{enumerate}
+  \setcounter{enumi}{8}
+  \item Implemente \texttt{consulta\_sobretaxa(L, R)} para a sobretaxa $i(i+3)$ do Exercício 5 e valide-a contra a soma direta para todos os pares $1\le L\le R\le60$.
+  \item Implemente \texttt{limite\_int64\_sobretaxa()}, que encontra por busca binária o maior $n$ para o qual o produto $n(n+1)(n+5)$ cabe em um inteiro de 64 bits com sinal. Explique por que o maior $n$ cujo \emph{valor final} cabe é maior que esse limite.
+  \item Implemente \texttt{tabela\_prefixos(lista)} e \texttt{consulta\_tabela(tabela, L, R)} para uma sequência arbitrária e valide-as contra \texttt{consulta\_intervalo} do Bloco 158.
+\end{enumerate}
+
+\subsubsection*{Nível 6: Experimentos Computacionais}
+\begin{enumerate}
+  \setcounter{enumi}{11}
+  \item Escreva \texttt{medir\_consultas()}, que mede com \texttt{time.perf\_counter} o tempo da soma direta e o da consulta por prefixos para $R-L\in\{10^2,10^3,10^4,10^5,10^6\}$. Descreva como cada tempo cresce.
+  \item Escreva \texttt{erro\_harmonico(n)}, que compara a soma em ponto flutuante de $\frac{1}{i(i+1)}$ com $\frac{n}{n+1}$ para $n=10^6$ e, em aritmética exata, para $n$ menor. Reporte o erro relativo.
+  \item Escreva a função \texttt{chamadas\_fib}, que conta as chamadas da recursão ingênua para $n=5,10,\dots,30$. Conjecture uma fórmula para o número de chamadas em função de $F_{n+1}$, teste-a e, depois, prove-a por indução forte.
+\end{enumerate}
+
+%% ===== Gabarito ================================================================
+\subsection{Gabarito Comentado do Módulo 4}
+\label{sec:ch6-m4-gabarito}
+
+\subsubsection*{Gabarito do Exercício 1}
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=1$).} $1\cdot2=2$ e o lado direito vale $\frac{1\cdot2\cdot3}{3}=2$. Válido.
+
+\textbf{Hipótese de indução.} $\displaystyle\sum_{i=1}^{k} i(i+1)=\frac{k(k+1)(k+2)}{3}$.
+
+\textbf{Passo indutivo.}
+\begin{align*}
+\sum_{i=1}^{k+1} i(i+1) &= \frac{k(k+1)(k+2)}{3}+(k+1)(k+2) = (k+1)(k+2)\left[\frac{k}{3}+1\right]\\
+&= (k+1)(k+2)\cdot\frac{k+3}{3} = \frac{(k+1)(k+2)(k+3)}{3}.
+\end{align*}
+Como $(k+1)+1=k+2$ e $(k+1)+2=k+3$, isso é $P(k+1)$. \fimprova
+\end{teoremabox}
+
+\subsubsection*{Gabarito do Exercício 5 (item a): Prova da Sobretaxa}
+\begin{teoremabox}{0}{}
+\textbf{Base ($n=1$).} $1\cdot4=4$ e o lado direito vale $\frac{1\cdot2\cdot6}{3}=4$. Válido.
+
+\textbf{Hipótese de indução.} $\displaystyle\sum_{i=1}^{k} i(i+3)=\frac{k(k+1)(k+5)}{3}$.
+
+\textbf{Passo indutivo.} O termo novo é $(k+1)(k+4)$, logo
+\begin{align*}
+\sum_{i=1}^{k+1} i(i+3) &= \frac{k(k+1)(k+5)}{3}+(k+1)(k+4) = (k+1)\left[\frac{k(k+5)}{3}+(k+4)\right]\\
+&= (k+1)\cdot\frac{k^2+8k+12}{3} = \frac{(k+1)(k+2)(k+6)}{3},
+\end{align*}
+pois $k^2+8k+12=(k+2)(k+6)$. Como $(k+1)+1=k+2$ e $(k+1)+5=k+6$, isso é $P(k+1)$. \fimprova
+\end{teoremabox}
+
+\begin{examplebox}{Gabarito do Exercício 5 (item b): Aplicação Numérica}
+Seja $G(n)=\frac{n(n+1)(n+5)}{3}$. A consulta de intervalo é $G(1200)-G(999)$ (subtrai-se o prefixo \emph{anterior} ao início, o segundo 999).
+\begin{align*}
+G(1200) &= \frac{1200\cdot1201\cdot1205}{3} = 400\cdot1201\cdot1205 = 480\,400\cdot1205 = 578\,882\,000,\\
+G(999) &= \frac{999\cdot1000\cdot1004}{3} = 333\cdot1000\cdot1004 = 334\,332\,000.
+\end{align*}
+Logo $\sum_{i=1000}^{1200} i(i+3)=578\,882\,000-334\,332\,000=\mathbf{244\,550\,000}$.
+
+\textbf{Verificação por estimativa.} O intervalo tem $1200-1000+1=201$ termos, e o termo central ($i=1100$) vale $1100\cdot1103=1\,213\,300$. A estimativa é $201\cdot1\,213\,300=243\,873\,300$, cerca de $0{,}3\%$ abaixo do resultado exato. Como $i(i+3)$ é convexa, a soma fica ligeiramente acima da estimativa pelo termo central, o que confirma a ordem de grandeza e o sentido do erro.
+\end{examplebox}
+
+\begin{examplebox}{Gabarito do Exercício 6: Identificadores de 2 048 a 65 535}
+Aplicando Gauss generalizado com $m=2\,048$ e $n=65\,535$:
+\begin{align*}
+\sum_{i=2048}^{65535} i &= \frac{(65535-2048+1)(65535+2048)}{2} = \frac{63\,488\cdot67\,583}{2}\\
+&= \frac{4\,290\,709\,504}{2} = \mathbf{2\,145\,354\,752}.
+\end{align*}
+Pela técnica de prefixos, com $P(n)=\frac{n(n+1)}{2}$: $P(65535)-P(2047)=2\,147\,450\,880-2\,096\,128=2\,145\,354\,752$, o mesmo valor. Note que o resultado cabe em um inteiro de 32 bits com sinal (máximo $2\,147\,483\,647$), mas o produto intermediário $4\,290\,709\,504$ não cabe; dividir o fator par antes de multiplicar ($31\,744\cdot67\,583$) evita o estouro. Esta é a mesma lição do Bloco 157: a ordem das operações importa quando a largura é fixa.
+\end{examplebox}
+
+\textbf{Respostas dos demais exercícios.} No Exercício 2, $F(6)=\frac{6\cdot7\cdot19}{6}=133$, igual a $3+8+15+24+35+48$. No Exercício 3, $F(L-1)$ remove exatamente os termos de índice menor que $L$; para $L=1$, $F(0)=0$ e a consulta se reduz a $F(R)$. No Exercício 8, $\frac{1}{i(i+1)(i+2)}=\frac12\left[\frac{1}{i(i+1)}-\frac{1}{(i+1)(i+2)}\right]$, o que telescopa em $\frac12\left[\frac12-\frac{1}{(n+1)(n+2)}\right]=\frac{n(n+3)}{4(n+1)(n+2)}$; a mesma fórmula se certifica por indução. Os Exercícios 9 a 14 são de implementação e de experimento, validados pelas comparações pedidas.
+
+\subsubsection*{Gabarito do Exercício 7: Desafio de Fibonacci}
+
+\begin{teoremabox}{122}{Cota Exponencial para Fibonacci}
+Para todo inteiro $n\ge0$, $F_n<2^n$.
+\end{teoremabox}
+
+\subsubsection*{Demonstração Didática 130: Cota Exponencial para Fibonacci}
+
+\textbf{O que queremos provar?} Que $P(n)$: $F_n<2^n$ vale para todo $n\ge0$.
+
+\textbf{Qual a estratégia?} Indução forte. Como $F_{k+1}$ depende de $F_k$ e de $F_{k-1}$, a hipótese sobre apenas o antecessor imediato não basta; assume-se a propriedade para todos os valores até $k$. Por haver dois predecessores, são necessários dois casos base.
+
+\textbf{Fatos utilizados.} A recorrência $F_{k+1}=F_k+F_{k-1}$ para $k+1\ge2$, a identidade $2^k+2^{k-1}=3\cdot2^{k-1}$ e a desigualdade $3<4$.
+
+\textbf{A demonstração.}
+\begin{teoremabox}{0}{}
+\textbf{Base.} $n=0$: $F_0=0<2^0=1$. $n=1$: $F_1=1<2^1=2$. Ambos válidos.
+
+\textbf{Hipótese de indução forte.} Para algum $k\ge1$, $F_j<2^j$ para todo $j$ com $0\le j\le k$.
+
+\textbf{Passo indutivo.} Como $k+1\ge2$, vale a recorrência, e as duas hipóteses se aplicam a $F_k$ e a $F_{k-1}$:
+\begin{align*}
+F_{k+1} &= F_k+F_{k-1} < 2^k+2^{k-1}\\
+&= 3\cdot2^{k-1} < 4\cdot2^{k-1} = 2^{k+1}.
+\end{align*}
+Isso prova $P(k+1)$. Pelo Princípio da Indução Forte, $F_n<2^n$ para todo $n\ge0$. \fimprova
+\end{teoremabox}
+
+\textbf{Por que funciona?} Cada $P(k+1)$ se apoia em dois predecessores, e os dois casos base fornecem o ponto de partida. Com um só caso base, o passo em $k=1$ exigiria $P(0)$, que não estaria provado. A hipótese forte é exatamente o que permite usar $F_{k-1}$.
+
+\textbf{Onde aparece na Computação?} Em recorrências de recursão que dependem de mais de um subproblema, como a análise da recursão ingênua de Fibonacci e a de divisão e conquista (MergeSort), sempre que o passo olha mais de um valor para trás. A cota $F_n<2^n$ limita por cima o custo da recursão ingênua, que faz $2F_{n+1}-1<2^{n+2}$ chamadas.
+
+\begin{computationalbox}{Bloco Computacional 160: Cota e Custo da Recursão de Fibonacci}
+\textbf{Problema.} Verificar numericamente $F_n<2^n$ e comparar o número de chamadas da recursão ingênua com o da memoizada.
+
+\textbf{Modelagem Matemática.} Seja $C(n)$ o número de chamadas da recursão ingênua: $C(0)=C(1)=1$ e $C(n)=C(n-1)+C(n-2)+1$. Os dados sugerem $C(n)=2F_{n+1}-1$ (conjectura do Exercício 14). Na versão memoizada, cada $F_j$ com $j\ge2$ é calculado uma vez e gera duas chamadas, o que dá $2n-1$ chamadas.
+
+\textbf{Algoritmo.} Implementar as duas recursões com contagem de chamadas, verificar $F_n<2^n$ para $n<60$ e imprimir os números para $n=10,20,30$.
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def fib_ingenuo(n):
+    """Devolve (F_n, numero de chamadas da recursao ingenua)."""
+    if n < 2:
+        return n, 1
+    a, ca = fib_ingenuo(n - 1)
+    b, cb = fib_ingenuo(n - 2)
+    return a + b, ca + cb + 1
+
+def fib_memo(n, tabela, contagem):
+    contagem[0] += 1
+    if n not in tabela:
+        if n < 2:
+            tabela[n] = n
+        else:
+            tabela[n] = (fib_memo(n - 1, tabela, contagem)
+                         + fib_memo(n - 2, tabela, contagem))
+    return tabela[n]
+
+for n in range(0, 60):
+    assert fib_memo(n, {}, [0]) < 2 ** n
+
+print("n F_n 2^n chamadas_ingenuo chamadas_memo")
+for n in [10, 20, 30]:
+    valor, chamadas = fib_ingenuo(n)
+    contagem = [0]
+    fib_memo(n, {}, contagem)
+    print(n, valor, 2 ** n, chamadas, contagem[0])
+\end{lstlisting}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 160 (continuação): execução e análise}
+\textbf{Execução.}
+\begin{lstlisting}
+n F_n 2^n chamadas_ingenuo chamadas_memo
+10 55 1024 177 19
+20 6765 1048576 21891 39
+30 832040 1073741824 2692537 59
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento.} As asserções para $n<60$ passam e a cota $F_n<2^n$ não é violada (teste, não certificação; a certeza vem do Teorema 122). Os números confirmam a conjectura: para $n=10$, $2F_{11}-1=2\cdot89-1=177$; para $n=20$, $2\cdot10\,946-1=21\,891$; para $n=30$, $2\cdot1\,346\,269-1=2\,692\,537$. A versão memoizada faz $2n-1$ chamadas ($19$, $39$ e $59$).
+
+\textbf{Complexidade (Big-O).} A recursão ingênua faz $\Theta(\varphi^n)$ chamadas, com $\varphi=\frac{1+\sqrt5}{2}\approx1{,}618$, e a cota do Teorema 122 mostra que são no máximo $O(2^n)$. A memoizada faz $O(n)$ chamadas, cada uma com adições de inteiros que crescem com $n$.
+
+\textbf{Reflexão.} A versão iterativa de baixo para cima usa $O(1)$ de memória extra e evita o limite de profundidade de recursão do Python; a exponenciação de matrizes calcula $F_n$ com $O(\log n)$ multiplicações. Para este módulo, o ponto é que a cota certificada limita o custo da pior implementação.
+\end{computationalbox}
+
+\begin{warningbox}{A Cota Vale mas Não É Justa}
+O crescimento real de Fibonacci é $F_n\approx\frac{\varphi^n}{\sqrt5}$, bem abaixo de $2^n$. Uma cota mais justa, $F_n\le\varphi^{n-1}$ para $n\ge1$, segue o mesmo molde de indução forte, usando $\varphi^2=\varphi+1$. Para provar propriedades do algoritmo de Euclides ou do tamanho de árvores AVL, o que importa é uma cota \emph{inferior} de Fibonacci, não esta cota superior.
+\end{warningbox}
+
+%% ===== Projeto Integrador ======================================================
+\subsection{Projeto Integrador: Certificador de Fórmulas de Somatório}
+\label{sec:ch6-m4-projeto}
+
+\begin{examplebox}{Projeto Integrador: Certificador de Fórmulas de Somatório}
+\textbf{Contexto.} O painel de observabilidade dos exemplos deste módulo precisa de uma biblioteca que receba uma sequência $a(i)$ polinomial e uma fórmula candidata $f(n)$, decida se ela é certificada e, em caso positivo, ofereça consultas de intervalo em $O(1)$.
+
+\textbf{Objetivo.} Integrar indução (Módulos 3 e 4), soma de prefixos e experimentos em Python em uma biblioteca testada e em um relatório.
+
+\textbf{Etapas.}
+\begin{enumerate}
+  \item Represente $a(i)$ como função e $f(n)$ com \texttt{Fraction}. Escreva \texttt{testar\_conjectura(a, f, limite)}, que devolve o primeiro $n$ em que $f(n)\ne\sum_{i=1}^{n}a(i)$ ou \texttt{None}.
+  \item Escreva \texttt{certificar(a, f, grau)}, que verifica $f(0)=0$ e $f(k+1)-f(k)=a(k+1)$ em pelo menos $d+1$ pontos distintos, onde $d$ é o grau de $a$ e $f$ tem grau no máximo $d+1$. No relatório, prove que essas verificações bastam: a diferença $f(k+1)-f(k)-a(k+1)$ é um polinômio de grau no máximo $d$ com mais de $d$ raízes, logo é nula, e a indução sobre $n$ conclui.
+  \item Escreva consultas de intervalo $f(R)-f(L-1)$ com guarda de estouro: se o produto intermediário exceder $2^{63}-1$, lance \texttt{OverflowError}.
+  \item Valide com $i(i+2)$, $i(i+1)$ e $i(i+3)$, e inclua ao menos uma conjectura falsa que o testador e o certificador devem rejeitar.
+  \item Opcional: estenda o testador a termos racionais, como $\frac{1}{i(i+1)}$, e discuta por que o certificador polinomial não se aplica a eles.
+\end{enumerate}
+
+\textbf{Entregáveis.} A biblioteca com testes, e um relatório de 2 a 3 páginas com a prova do critério da etapa 2, a tabela de casos testados e uma discussão sobre os limites da certificação por teste e do estouro de 64 bits.
+
+\textbf{Critérios de avaliação.} Corretude matemática da prova do critério, cobertura dos casos de teste (incluindo conjecturas falsas), tratamento do estouro e clareza do relatório.
+\end{examplebox}
+
+
+
+% documento vai aqui
+\end{document}

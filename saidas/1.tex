@@ -1,0 +1,2837 @@
+% ============================================================
+% Apostila: Matemática Discreta — Capítulo 1: Noções de Lógica
+% Gerado a partir dos slides Beamer da aula (skill: criador-apostila-matematica-discreta)
+% Compilação: pdflatex arquivo.tex (rodar duas vezes por causa de sumário/rodapé)
+% Requer: texlive-lang-portuguese (para \usepackage[brazil]{babel})
+%         tcolorbox com opção [most] (para as caixas pedagógicas)
+% ATUALIZAÇÃO: todo código Python e toda saída de terminal agora vão
+%              sempre dentro de \begin{lstlisting}[language=Python] ou
+%              \begin{lstlisting}[style=terminaloutput], nunca como texto corrido.
+% ============================================================
+\documentclass[a4paper, 11pt]{book}
+
+% --- Codificação e Língua -----------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+
+% --- Margens ---------------------------------------------
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\raggedbottom
+\usepackage{tabularx}
+
+% --- Matemática ---------------------------------------------
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+
+% --- Gráficos e Diagramas -----------------------------------
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta, shapes.geometric, backgrounds}
+
+% --- Tabelas ------------------------------------------------
+\usepackage{booktabs}
+\usepackage{array}
+
+% --- Código-fonte ---------------------------------------------
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{RGB}{40,160,40}
+\definecolor{codegray}{RGB}{128,128,128}
+\definecolor{codepurple}{RGB}{140,0,210}
+\definecolor{codeblue}{RGB}{0,80,200}
+\definecolor{codeorange}{RGB}{200,100,0}
+\definecolor{backcolour}{RGB}{248,248,250}
+
+\lstdefinestyle{mystyle}{
+  language=Python,
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegreen}\itshape,
+  keywordstyle=\color{codeblue}\bfseries,
+  stringstyle=\color{codepurple},
+  numberstyle=\tiny\color{codegray},
+  basicstyle=\ttfamily\footnotesize,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=5pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=4,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codegray!50},
+  xleftmargin=12pt,
+  framexleftmargin=12pt,
+}
+\lstset{style=mystyle}
+
+% Estilo específico para saída de terminal (sem syntax highlighting)
+\lstdefinestyle{terminaloutput}{
+  backgroundcolor=\color{black!5},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codegray!50},
+  numbers=none,
+  xleftmargin=12pt,
+  framexleftmargin=12pt,
+}
+
+% --- Caixas Pedagógicas (identidade visual da apostila) -------
+\usepackage[most]{tcolorbox}
+
+\newtcolorbox{objectivesbox}[1][Objetivos de Aprendizagem]{
+  colback=blue!5!white, colframe=blue!55!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{definitionbox}[1][Definição]{
+  colback=blue!8!white, colframe=blue!35!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{examplebox}[1][Exemplo]{
+  colback=cyan!5!white, colframe=cyan!60!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{computationalbox}[1][Experimento Computacional]{
+  colback=violet!5!white, colframe=violet!55!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{warningbox}[1][Atenção]{
+  colback=red!4!white, colframe=red!45!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+\newtcolorbox{challengebox}[1][Desafio]{
+  colback=orange!5!white, colframe=orange!65!black,
+  fonttitle=\bfseries, title=#1, breakable
+}
+
+% --- Utilidades -------------------------------------------
+\usepackage{hyperref}
+
+\title{Matemática Discreta para Ciência da Computação}
+\author{Efraim Matos}
+\date{}
+
+\begin{document}
+
+\chapter{Noções de Lógica}
+
+\begin{objectivesbox}
+Ao final deste capítulo, você será capaz de:
+\begin{itemize}
+  \item Reconhecer e formalizar proposições matemáticas a partir de afirmações da linguagem natural e de código-fonte;
+  \item Diferenciar argumentos logicamente válidos de argumentos inválidos;
+  \item Relacionar os conectivos lógicos fundamentais às estruturas de decisão presentes em linguagens de programação e em sistemas de bancos de dados.
+\end{itemize}
+\end{objectivesbox}
+
+\section{Da Intuição à Formalização: Por que Lógica em Computação?}
+
+Todo programa que você escreve depende, em algum nível, de decisões binárias.
+Uma instrução \texttt{if} só executa seu bloco de código quando a condição
+associada é verdadeira. Uma consulta SQL só devolve as linhas de uma tabela
+que satisfazem a cláusula \texttt{WHERE}. Um circuito digital só energiza uma
+saída quando uma combinação específica de entradas está em nível alto. Em
+todos esses casos, por trás de uma sintaxe aparentemente simples, existe uma
+estrutura lógica precisa determinando o que é considerado ``verdadeiro'' e o
+que é considerado ``falso''.
+
+O problema é que a linguagem natural é ambígua, e essa ambiguidade não é
+tolerável em um programa de computador nem em uma demonstração matemática.
+Quando você escreve o trecho abaixo,
+
+\begin{lstlisting}[language=Python]
+if usuario_logado and permissao_ok:
+    liberar_acesso()
+\end{lstlisting}
+
+você já está combinando duas proposições --- ``o usuário está logado'' e
+``a permissão está correta'' --- por meio de um conectivo lógico, e espera
+que o computador interprete essa combinação de uma única maneira, sem
+margem para interpretação subjetiva. Da mesma forma, ao afirmar ``para todo
+aluno, a nota final é a média das provas'', você está utilizando, de forma
+intuitiva, um quantificador lógico.
+
+O objetivo deste capítulo é formalizar precisamente essas ideias: o que é
+uma proposição, como combiná-las por meio de conectivos, como reconhecer
+quando duas expressões lógicas são equivalentes e como quantificar
+afirmações sobre coleções de objetos. Essa formalização é a base sobre a
+qual você construirá condições de programas corretas, expressões booleanas
+simplificadas e, mais adiante no curso, demonstrações rigorosas de
+corretude de algoritmos.
+
+\section{Panorama do Capítulo}
+
+A lógica matemática estabelece o significado preciso das proposições e das
+formas de combiná-las, permitindo distinguir, sem ambiguidade, um argumento
+válido de um argumento inválido. Esse é o fio condutor de todo o restante
+do curso de Matemática Discreta: as técnicas de prova, as estruturas de
+dados baseadas em relações e até os algoritmos de busca e decisão que você
+implementará mais adiante dependem de um domínio sólido dos conceitos que
+começam a ser apresentados a partir da próxima seção.
+
+%% ============================================================
+%% CAPÍTULO 1 — SEÇÃO: PROPOSIÇÕES
+%% ============================================================
+\section{Proposições}
+
+Toda linguagem de programação depende, em algum nível, de expressões que o interpretador ou compilador consiga avaliar como verdadeiras ou falsas: é isso que sustenta um comando \texttt{if}, uma cláusula \texttt{WHERE} de uma consulta SQL ou a porta lógica de um circuito digital. Antes de formalizar os \emph{conectivos} que combinam essas expressões, precisamos definir com precisão o objeto mais elementar da lógica matemática: a proposição.
+
+\begin{definitionbox}{Definição 1 (Proposição)}
+Uma \textbf{proposição} é uma sentença declarativa à qual se pode atribuir exatamente um valor lógico, verdadeiro (V) ou falso (F), nunca os dois simultaneamente nem nenhum deles. Esse princípio é chamado de \textbf{princípio da bivalência} e, em conjunto com o \textbf{princípio da não contradição} (nenhuma proposição é V e F ao mesmo tempo), constitui a base sobre a qual toda a lógica clássica é construída.
+\end{definitionbox}
+
+\paragraph{Interpretação computacional.} Em qualquer linguagem de programação, uma proposição corresponde a uma expressão do tipo booleano (\texttt{bool} em Python, \texttt{boolean} em Java, \texttt{bit} em hardware digital): algo que, ao ser avaliado, produz exatamente um entre dois valores possíveis. É essa correspondência — proposição matemática $\leftrightarrow$ expressão booleana computável — que torna a lógica proposicional o alicerce teórico de estruturas condicionais, sistemas de banco de dados e circuitos digitais.
+
+\subsubsection*{Nível 1 — Exemplo Matemático}
+
+\begin{examplebox}{Exemplo 1: Classificando sentenças como proposições}
+\begin{itemize}
+    \item $p$: ``Brasília é a capital do Brasil.'' — sentença declarativa com valor lógico definido: \textbf{V}.
+    \item $q$: ``$17$ é um número primo.'' — \textbf{V}.
+    \item $r$: ``Todo número par maior que $2$ é primo.'' — \textbf{F} (contraexemplo: $4$).
+    \item $s$: ``Python é uma linguagem compilada.'' — \textbf{F} (Python é interpretada).
+\end{itemize}
+Em todos os casos acima, é possível decidir, sem ambiguidade, se a sentença é verdadeira ou falsa. Essa decidibilidade é exatamente o que caracteriza uma proposição.
+\end{examplebox}
+
+Nem toda sentença, porém, é uma proposição. Perguntas, ordens e sentenças com variáveis livres (não quantificadas) não possuem valor lógico fixo — elas são chamadas de \textbf{sentenças abertas} e serão retomadas quando estudarmos quantificadores.
+
+\begin{warningbox}{Atenção: sentenças que NÃO são proposições}
+\begin{itemize}
+    \item ``Qual é a complexidade deste algoritmo?'' — interrogativa, não declarativa.
+    \item ``Implemente a função \texttt{fatorial}.'' — imperativa, não declarativa.
+    \item $x + 5 = 10$ — declarativa, mas seu valor lógico depende de $x$, que não está definido; é uma \emph{sentença aberta}, não uma proposição.
+    \item ``Esta afirmação é falsa.'' — paradoxo autorreferente: atribuir V leva a F, e atribuir F leva a V, violando a bivalência.
+\end{itemize}
+\end{warningbox}
+
+\subsubsection*{Nível 2 — Exemplo Visual}
+
+\begin{examplebox}{Exemplo 2: Fluxo de classificação de sentenças}
+A figura abaixo resume o processo de decisão para classificar uma sentença qualquer.
+% Requer bibliotecas TikZ: shapes.geometric, arrows.meta (assumidas no preâmbulo)
+\begin{center}
+\begin{tikzpicture}[
+    node distance=1.4cm and 1.8cm,
+    box/.style={draw, rounded corners, align=center, minimum width=3.2cm, minimum height=1cm, font=\small},
+    decision/.style={draw, diamond, aspect=2.2, align=center, minimum width=3cm, font=\small},
+    arrow/.style={-{Stealth[length=2mm]}, thick}
+]
+\node[box] (sentenca) {Sentença qualquer};
+\node[decision, below=of sentenca] (declarativa) {É declarativa e\\tem valor fixo?};
+\node[box, below left=of declarativa, xshift=-0.3cm] (nao) {Não é proposição\\(pergunta, ordem,\\sentença aberta)};
+\node[decision, below right=of declarativa, xshift=0.3cm] (valor) {Qual o\\valor lógico?};
+\node[box, below left=1.2cm and 0.2cm of valor, fill=green!12] (V) {Proposição\\Verdadeira (V)};
+\node[box, below right=1.2cm and 0.2cm of valor, fill=red!12] (F) {Proposição\\Falsa (F)};
+
+\draw[arrow] (sentenca) -- (declarativa);
+\draw[arrow] (declarativa) -| node[pos=0.35, above, font=\scriptsize] {não} (nao);
+\draw[arrow] (declarativa) -| node[pos=0.35, above, font=\scriptsize] {sim} (valor);
+\draw[arrow] (valor) -| node[pos=0.35, above, font=\scriptsize] {V} (V);
+\draw[arrow] (valor) -| node[pos=0.35, above, font=\scriptsize] {F} (F);
+\end{tikzpicture}
+\end{center}
+\end{examplebox}
+
+\subsubsection*{Nível 3 — Exemplo Computacional}
+
+\begin{computationalbox}{Bloco Computacional 1: Testando se uma expressão é uma proposição}
+
+\textbf{Problema.} Dada uma expressão textual, queremos escrever uma rotina que tente determinar se ela é uma proposição — ou seja, se é possível avaliá-la e obter exatamente um valor booleano — e, em caso positivo, informar esse valor.
+
+\textbf{Modelagem matemática.} Modelamos uma proposição $p$ como uma função parcial
+\[
+\text{avaliar}: \Sigma^{*} \rightharpoonup \{V, F\}
+\]
+que associa uma cadeia de caracteres $\Sigma^{*}$ (a sentença) a um valor lógico, quando definida. A expressão é uma proposição se, e somente se, $\text{avaliar}$ está definida sobre ela — isto é, se ela pode ser reduzida a exatamente um valor de $\{V, F\}$, sem variáveis livres.
+
+\textbf{Algoritmo.}
+\begin{enumerate}
+    \item Tentar avaliar a expressão em um ambiente controlado.
+    \item Se a avaliação lançar um erro de sintaxe (a sentença não é uma expressão válida) ou de variável indefinida (sentença aberta), classificar como \emph{não proposição}.
+    \item Se a avaliação for bem-sucedida, verificar se o resultado é estritamente do tipo booleano.
+    \item Em caso afirmativo, retornar a classificação como proposição, junto ao valor lógico obtido.
+\end{enumerate}
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def is_proposicao(expressao: str) -> dict:
+    """
+    Verifica se 'expressao' pode ser avaliada como uma proposicao
+    (isto e, se resulta em exatamente um valor booleano).
+    Retorna um dicionario com o diagnostico.
+    """
+    ambiente_seguro = {"__builtins__": {}}
+    try:
+        resultado = eval(expressao, ambiente_seguro, {})
+    except NameError:
+        return {"proposicao": False, "motivo": "sentenca aberta (variavel livre)"}
+    except SyntaxError:
+        return {"proposicao": False, "motivo": "nao e uma sentenca declarativa valida"}
+    except Exception as erro:
+        return {"proposicao": False, "motivo": f"erro de avaliacao: {erro}"}
+
+    if isinstance(resultado, bool):
+        return {"proposicao": True, "valor_logico": "V" if resultado else "F"}
+    return {"proposicao": False, "motivo": "nao resulta em um valor booleano"}
+
+
+# Bateria de testes
+testes = [
+    "2 + 2 == 4",
+    "10 % 3 == 0",
+    "x + 5 == 10",
+    "17 > 10 and 17 < 20",
+]
+
+for t in testes:
+    print(t, "->", is_proposicao(t))
+\end{lstlisting}
+
+\textbf{Execução.}
+\begin{lstlisting}[style=terminaloutput]
+2 + 2 == 4          -> {'proposicao': True, 'valor_logico': 'V'}
+10 % 3 == 0         -> {'proposicao': True, 'valor_logico': 'F'}
+x + 5 == 10         -> {'proposicao': False, 'motivo': 'sentenca aberta (variavel livre)'}
+17 > 10 and 17 < 20 -> {'proposicao': True, 'valor_logico': 'V'}
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} A função explora o próprio mecanismo de avaliação do Python como um "decisor" de bivalência: se a expressão reduz-se a um único \texttt{bool}, ela é uma proposição; se depende de uma variável não definida ($x$), o intérprete lança \texttt{NameError} e classificamos corretamente como sentença aberta. O uso de \texttt{ambiente\_seguro} restringe o acesso a funções nativas do Python, evitando efeitos colaterais indesejados durante a avaliação.
+
+\textbf{Complexidade (Big-O).} O custo é dominado pela avaliação da expressão pelo interpretador Python, tipicamente $O(k)$, em que $k$ é o número de tokens da expressão — comparável à complexidade de um parser de expressões aritméticas.
+
+\textbf{Reflexão (como otimizar).} Usar \texttt{eval} sobre uma cadeia arbitrária é didático, mas inseguro em um sistema real: um próximo passo seria substituir \texttt{eval} por um parser dedicado (construído, por exemplo, com o módulo \texttt{ast} do Python, analisando a árvore sintática) que reconheça apenas a gramática formal da lógica proposicional, rejeitando qualquer construção fora desse escopo.
+\end{computationalbox}
+
+\subsubsection*{Nível 4 — Aplicação em Ciência da Computação}
+
+\begin{examplebox}{Exemplo 3: Proposições como base de estruturas condicionais}
+Todo comando condicional de uma linguagem de programação avalia, internamente, uma ou mais proposições. Considere o trecho:
+\begin{lstlisting}[language=Python]
+usuario_logado = True
+permissao_ok   = False
+
+if usuario_logado and permissao_ok:
+    liberar_acesso()
+else:
+    negar_acesso()
+\end{lstlisting}
+Aqui, \texttt{usuario\_logado} e \texttt{permissao\_ok} são proposições atômicas (cada uma com valor V ou F bem definido), e a condição do \texttt{if} é a \emph{conjunção} dessas duas proposições — conectivo que formalizaremos na próxima seção. O mesmo raciocínio sustenta cláusulas \texttt{WHERE idade > 18 AND ativo = 1} em bancos de dados e a lógica combinacional de portas AND/OR em circuitos digitais.
+\end{examplebox}
+
+\paragraph{Observação (notação).} Assim como variáveis numéricas representam números, \textbf{variáveis proposicionais} representam proposições. Usaremos as letras $p, q, r, s, \dots$ para denotá-las — convenção que adotaremos em toda a apostila, inclusive nas implementações em Python, onde cada proposição atômica corresponderá a uma variável booleana.
+
+Com a noção de proposição formalizada e a convenção de notação estabelecida, o próximo passo é definir como proposições se combinam para formar proposições compostas — os \textbf{conectivos lógicos}, começando pela negação.
+
+\subsection{Fórmulas e Variáveis Proposicionais}
+
+Considere um firewall que decide, para cada pacote de rede, se ele deve ser liberado ou bloqueado. A regra é descrita em linguagem natural como: ``libere o pacote se a origem for confiável ou a porta for 443, e o pacote não estiver na lista de bloqueio''. Um engenheiro apressado poderia programar essa regra como
+
+\begin{lstlisting}[language=Python]
+liberar = origem_confiavel or porta == 443 and pacote not in lista_bloqueio
+\end{lstlisting}
+
+\noindent sem perceber que, por causa da precedência dos operadores, essa expressão \emph{não} é equivalente à regra pretendida: a conjunção ("and") é avaliada antes da disjunção ("or"), então um pacote de origem confiável passa mesmo estando na lista de bloqueio, desde que a porta não seja 443. Esse tipo de erro — sutil, silencioso e potencialmente grave — só pode ser evitado quando entendemos com precisão como uma expressão lógica composta é estruturada. É exatamente esse objeto de estudo, a \textbf{fórmula proposicional}, que formalizamos a seguir.
+
+\begin{definitionbox}[Definição 2: Fórmula Proposicional]
+Uma \textbf{fórmula proposicional} é qualquer expressão construída a partir de variáveis proposicionais e conectivos lógicos ($\neg$, $\land$, $\lor$, $\rightarrow$, $\leftrightarrow$), seguindo estas regras de formação:
+\begin{enumerate}
+    \item Toda variável proposicional isolada ($p$, $q$, $r$, \ldots) é uma fórmula.
+    \item Se $\varphi$ é uma fórmula, então $\neg \varphi$ é uma fórmula.
+    \item Se $\varphi$ e $\psi$ são fórmulas, então $(\varphi \land \psi)$, $(\varphi \lor \psi)$, $(\varphi \rightarrow \psi)$ e $(\varphi \leftrightarrow \psi)$ também são fórmulas.
+    \item Nada mais é uma fórmula proposicional.
+\end{enumerate}
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Essa definição recursiva não é uma formalidade: é literalmente a gramática que um interpretador, compilador ou motor de regras usa para reconhecer expressões booleanas válidas. Cada fórmula pode ser representada internamente como uma \textbf{árvore sintática} (\emph{parse tree} ou \emph{abstract syntax tree}), em que os conectivos ocupam os nós internos e as variáveis proposicionais ocupam as folhas. Compreender essa estrutura em árvore é o que permite a um programa avaliar, otimizar ou transformar expressões lógicas de forma sistemática — exatamente o que faremos nos próximos níveis de exemplo.
+
+\begin{examplebox}[Exemplo 4 — Nível Matemático]
+A partir das variáveis $p$, $q$, $r$ e dos conectivos, podemos construir fórmulas cada vez mais complexas:
+\begin{itemize}
+    \item $p \rightarrow q$ — fórmula simples, condicional entre duas variáveis.
+    \item $p \land \neg q$ — conjunção de uma variável com a negação de outra.
+    \item $\neg (p \lor r)$ — negação de uma disjunção.
+    \item $(p \leftrightarrow q) \land \neg r$ — conjunção entre uma bicondicional e uma negação.
+\end{itemize}
+Observe que a última fórmula tem \emph{dois} conectivos principais compostos por subfórmulas: o $\land$ mais externo combina o resultado de $(p \leftrightarrow q)$ com o resultado de $\neg r$.
+\end{examplebox}
+
+\begin{warningbox}[Por que a anatomia da fórmula importa]
+Assim como uma expressão aritmética mal parentetizada muda o resultado (\texttt{2 + 3 * 4} $\neq$ \texttt{(2 + 3) * 4}), uma fórmula proposicional mal parentetizada pode mudar completamente seu valor lógico — como vimos no exemplo do firewall. Em $(p \leftrightarrow q) \land \neg r$, os parênteses definem o \textbf{escopo}: primeiro resolvemos $p \leftrightarrow q$, depois negamos $r$, e só então aplicamos $\land$. Trocar a posição dos parênteses — por exemplo, $((p \lor \neg q) \rightarrow p) \land q$ em vez de $(p \lor \neg q) \rightarrow (p \land q)$ — produz uma fórmula proposicional completamente diferente, com sua própria tabela-verdade.
+\end{warningbox}
+
+A figura a seguir mostra a árvore sintática de $(p \leftrightarrow q) \land \neg r$: os nós internos são os conectivos e as folhas são as variáveis proposicionais. Esta é exatamente a estrutura de dados que um compilador constrói ao interpretar uma expressão booleana no código-fonte.
+
+\begin{examplebox}[Exemplo 5 — Nível Visual]
+\begin{center}
+\begin{tikzpicture}[
+    node distance=1.2cm,
+    op/.style={circle, draw, thick, minimum size=0.9cm, font=\bfseries},
+    var/.style={circle, draw, thick, fill=blue!10, minimum size=0.9cm, font=\bfseries}
+]
+\node[op] (and) at (0,0) {$\land$};
+\node[op] (iff) at (-2,-1.6) {$\leftrightarrow$};
+\node[op] (not) at (2,-1.6) {$\neg$};
+\node[var] (p) at (-3,-3.2) {$p$};
+\node[var] (q) at (-1,-3.2) {$q$};
+\node[var] (r) at (2,-3.2) {$r$};
+
+\draw[thick] (and) -- (iff);
+\draw[thick] (and) -- (not);
+\draw[thick] (iff) -- (p);
+\draw[thick] (iff) -- (q);
+\draw[thick] (not) -- (r);
+\end{tikzpicture}
+\end{center}
+\textbf{Leitura da árvore:} a raiz ($\land$) é o \emph{último} operador a ser aplicado — é ele quem determina o valor final da fórmula, combinando o resultado da subárvore esquerda ($p \leftrightarrow q$) com o resultado da subárvore direita ($\neg r$). Avaliar uma fórmula corresponde, computacionalmente, a percorrer essa árvore das folhas até a raiz.
+\end{examplebox}
+
+\begin{computationalbox}[Bloco Computacional 2: Avaliando uma Fórmula Proposicional]
+\textbf{Problema.} Dada uma fórmula proposicional (como a árvore da Figura anterior) e uma atribuição de valores V/F para cada variável, determinar o valor lógico final da fórmula.
+
+\textbf{Modelagem matemática.} Representamos cada fórmula como uma tupla aninhada que espelha a árvore sintática: \texttt{('VAR', 'p')} para uma variável, \texttt{('NOT', sub)} para negação, e \texttt{('AND', esq, dir)}, \texttt{('OR', esq, dir)}, \texttt{('IMP', esq, dir)}, \texttt{('IFF', esq, dir)} para os conectivos binários.
+
+\textbf{Algoritmo.} Percorremos a árvore recursivamente: se o nó é uma variável, consultamos seu valor no dicionário de atribuições; se é um conectivo, avaliamos recursivamente as subárvores e combinamos os resultados segundo a semântica do conectivo (a mesma semântica das tabelas-verdade já estudadas).
+
+\textbf{Implementação:}
+\begin{lstlisting}[language=Python]
+def avaliar_formula(formula, valores):
+    """
+    Avalia recursivamente uma formula proposicional.
+    formula: tupla aninhada representando a arvore sintatica
+    valores: dicionario {variavel: bool}
+    """
+    tipo = formula[0]
+
+    if tipo == 'VAR':
+        return valores[formula[1]]
+    elif tipo == 'NOT':
+        return not avaliar_formula(formula[1], valores)
+    elif tipo == 'AND':
+        return (avaliar_formula(formula[1], valores)
+                and avaliar_formula(formula[2], valores))
+    elif tipo == 'OR':
+        return (avaliar_formula(formula[1], valores)
+                or avaliar_formula(formula[2], valores))
+    elif tipo == 'IMP':
+        return ((not avaliar_formula(formula[1], valores))
+                or avaliar_formula(formula[2], valores))
+    elif tipo == 'IFF':
+        return (avaliar_formula(formula[1], valores)
+                == avaliar_formula(formula[2], valores))
+    else:
+        raise ValueError(f"Conectivo desconhecido: {tipo}")
+
+
+# (p <-> q) AND (NOT r)
+formula = ('AND',
+           ('IFF', ('VAR', 'p'), ('VAR', 'q')),
+           ('NOT', ('VAR', 'r')))
+
+testes = [
+    {'p': True,  'q': True,  'r': False},
+    {'p': True,  'q': False, 'r': False},
+    {'p': False, 'q': False, 'r': True},
+]
+
+for valores in testes:
+    resultado = avaliar_formula(formula, valores)
+    print(f"{valores} -> {resultado}")
+\end{lstlisting}
+
+\textbf{Execução:}
+\begin{lstlisting}[style=terminaloutput]
+{'p': True, 'q': True, 'r': False} -> True
+{'p': True, 'q': False, 'r': False} -> False
+{'p': False, 'q': False, 'r': True} -> False
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} No primeiro teste, $p \leftrightarrow q$ é verdadeiro (ambos V) e $\neg r$ é verdadeiro ($r$ é F), então a conjunção é verdadeira. No segundo, $p \leftrightarrow q$ já é falso, o que basta para tornar a conjunção falsa. No terceiro, $p \leftrightarrow q$ é verdadeiro (ambos F), mas $\neg r$ é falso ($r$ é V), tornando a conjunção falsa.
+
+\textbf{Complexidade.} Cada nó da árvore é visitado exatamente uma vez, portanto o tempo de execução é $O(n)$, em que $n$ é o número de nós (conectivos + variáveis) da fórmula.
+
+\textbf{Reflexão — como otimizar.} Se a mesma fórmula for avaliada milhares de vezes com atribuições diferentes (como faremos a seguir para gerar tabelas-verdade completas), pode valer a pena compilar a fórmula uma única vez para uma função Python nativa (usando \texttt{eval} de forma controlada ou geração de bytecode), evitando o custo repetido da travessia recursiva da árvore a cada chamada.
+\end{computationalbox}
+
+Assim como expressões aritméticas têm uma ordem convencional de operações (multiplicação antes de adição), fórmulas proposicionais seguem uma \textbf{ordem de prioridade} entre conectivos, o que permite eliminar parênteses redundantes sem introduzir ambiguidade.
+
+\begin{center}
+\textbf{Tabela 6: Ordem de Prioridade dos Conectivos Lógicos}
+\[
+\begin{array}{|c|c|l|}
+    \hline
+    \textbf{Operador} & \textbf{Prioridade} & \textbf{Regra} \\
+    \hline
+    \neg & 1 \ (\text{mais alta}) & Aplicado antes de qualquer outro operador \\
+    \land & 2 & Prioridade sobre a disjunção \\
+    \lor & 3 & Prioridade sobre condicional e bicondicional \\
+    \rightarrow & 4 & Prioridade sobre a bicondicional \\
+    \leftrightarrow & 5 \ (\text{mais baixa}) & Última a ser aplicada \\
+    \hline
+\end{array}
+\]
+\end{center}
+
+Em outras palavras: a negação liga-se ao operando mais próximo — $\neg p \land q$ significa $(\neg p) \land q$ e não $\neg(p \land q)$; a conjunção liga-se antes da disjunção — $p \land q \lor r$ significa $(p \land q) \lor r$ e não $p \land (q \lor r)$; e tanto a condicional quanto a bicondicional têm prioridade menor que conjunção e disjunção, sendo a condicional aplicada antes da bicondicional.
+
+\begin{examplebox}[Exemplo 6 — Nível Aplicação em Ciência da Computação]
+Essa tabela de prioridade não é uma curiosidade da lógica — é literalmente o que implementa o \emph{parser} de qualquer linguagem de programação ao interpretar expressões booleanas. Algoritmos clássicos de análise sintática, como o \emph{shunting-yard} de Dijkstra, usam tabelas de prioridade equivalentes a esta para decidir em que ordem os operadores devem ser aplicados, construindo a árvore sintática correta sem exigir que o programador escreva parênteses em toda expressão. É por isso que, em Python, a expressão
+\begin{lstlisting}[language=Python]
+not a and b or c
+\end{lstlisting}
+é interpretada como \texttt{((not a) and b) or c} — a mesma hierarquia $\neg > \land > \lor$ que acabamos de formalizar.
+\end{examplebox}
+
+\begin{examplebox}[Exemplo 7 — Aplicando a Ordem de Prioridade]
+\begin{enumerate}
+    \item A fórmula $p \lor q \leftrightarrow p \land q$ deve ser entendida como $(p \lor q) \leftrightarrow (p \land q)$, pois $\lor$ e $\land$ têm prioridade maior que $\leftrightarrow$.
+    \item A fórmula $p \leftrightarrow q \rightarrow r$ deve ser entendida como $p \leftrightarrow (q \rightarrow r)$, pois $\rightarrow$ tem prioridade maior que $\leftrightarrow$.
+\end{enumerate}
+\end{examplebox}
+
+Com a estrutura de uma fórmula proposicional bem definida, podemos construir sua tabela-verdade passo a passo, coluna por coluna, calculando primeiro as subfórmulas mais internas.
+
+\begin{examplebox}[Exemplo 8 — Construção Completa de uma Tabela-Verdade]
+Considere a fórmula $(p \lor \neg q) \rightarrow (p \land q)$. Como há apenas duas variáveis proposicionais, existem $2^2 = 4$ linhas, correspondentes às combinações VV, VF, FV e FF.
+
+\begin{center}
+\textbf{Tabela 7: Tabela-verdade de $(p \lor \neg q) \rightarrow (p \land q)$}
+\[
+\begin{array}{|c|c|c|c|c|c|}
+    \hline
+    p & q & \neg q & p \lor \neg q & p \land q & (p \lor \neg q) \rightarrow (p \land q) \\
+    \hline
+    V & V & F & V & V & V \\
+    V & F & V & V & F & F \\
+    F & V & F & F & F & V \\
+    F & F & V & V & F & F \\
+    \hline
+\end{array}
+\]
+\end{center}
+Cada coluna intermediária ($\neg q$, depois $p \lor \neg q$, depois $p \land q$) é calculada antes da coluna final, exatamente na ordem em que a árvore sintática da fórmula seria percorrida das folhas até a raiz.
+\end{examplebox}
+
+\begin{examplebox}[Exemplo 9 — Nível Aplicação]
+Tomemos as proposições concretas $p$: ``$2 + 2 = 5$'' (falsa) e $q$: ``$3 + 4 = 7$'' (verdadeira). Localizando a linha F/V na Tabela 7, concluímos imediatamente que a proposição composta $(p \lor \neg q) \rightarrow (p \land q)$ é \textbf{verdadeira} — sem precisar refazer nenhum cálculo, apenas consultando a tabela já construída. Essa é, precisamente, a vantagem prática de uma tabela-verdade: calculada uma vez, ela responde a qualquer atribuição concreta de valores.
+\end{examplebox}
+
+\subsection{Tautologia, Contradição e Equivalência Lógica}
+
+Por que um compilador pode substituir o trecho de código
+\begin{lstlisting}[language=Python]
+if not (a and b):
+    executar()
+\end{lstlisting}
+por
+\begin{lstlisting}[language=Python]
+if (not a) or (not b):
+    executar()
+\end{lstlisting}
+com absoluta certeza de que o comportamento do programa não muda? E por que ferramentas de análise estática conseguem detectar, sem executar o programa, que uma condição como \texttt{if x > 0 and x < 0} nunca será satisfeita, sinalizando código morto? A resposta para as duas perguntas está no mesmo conceito: algumas fórmulas proposicionais são verdadeiras (ou falsas) \emph{independentemente} dos valores de suas variáveis, e pares de fórmulas diferentes podem ser \emph{logicamente intercambiáveis}. Formalizamos agora essas duas ideias.
+
+\begin{definitionbox}[Definição 3: Tautologia e Contradição]
+Uma fórmula proposicional é uma \textbf{tautologia} quando é verdadeira para \emph{todas} as atribuições possíveis de valores lógicos às suas variáveis proposicionais. Uma fórmula proposicional é uma \textbf{contradição} quando é falsa para \emph{todas} as atribuições possíveis. Uma fórmula que não é nem tautologia nem contradição — ou seja, que é verdadeira em algumas linhas e falsa em outras — é chamada de \textbf{contingência}.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Uma tautologia representa uma condição que um compilador pode simplificar diretamente para \texttt{True} (e, portanto, eliminar o desvio condicional); uma contradição representa uma condição que pode ser simplificada para \texttt{False} (e, portanto, o bloco de código correspondente é inalcançável — \emph{dead code}). Determinar se uma fórmula arbitrária é tautologia, contradição ou contingência é, em sua forma geral, o célebre \textbf{problema SAT} (\emph{Boolean Satisfiability Problem}), o primeiro problema provado NP-completo.
+
+\begin{examplebox}[Exemplo 10 — Nível Matemático: Contradição]
+A fórmula $p \land \neg p$ é uma contradição:
+\begin{center}
+\textbf{Tabela 8: $p \land \neg p$}
+\[
+\begin{array}{|c|c|c|}
+    \hline
+    p & \neg p & p \land \neg p \\
+    \hline
+    V & F & F \\
+    F & V & F \\
+    \hline
+\end{array}
+\]
+\end{center}
+A coluna final é F em todas as linhas: $p \land \neg p$ nunca pode ser verdadeira, qualquer que seja o valor lógico de $p$.
+\end{examplebox}
+
+\begin{examplebox}[Exemplo 11 — Nível Matemático: Tautologia]
+A fórmula $p \lor \neg p$ é uma tautologia:
+\begin{center}
+\textbf{Tabela 9: $p \lor \neg p$}
+\[
+\begin{array}{|c|c|c|}
+    \hline
+    p & \neg p & p \lor \neg p \\
+    \hline
+    V & F & V \\
+    F & V & V \\
+    \hline
+\end{array}
+\]
+\end{center}
+A coluna final é V em todas as linhas: independentemente do valor lógico de $p$, a disjunção de $p$ com sua própria negação é sempre verdadeira.
+\end{examplebox}
+
+\begin{examplebox}[Exemplo 12 — Nível Visual]
+Podemos representar tautologia, contingência e contradição como pontos em um mesmo espectro, de acordo com a proporção de linhas V na tabela-verdade:
+\begin{center}
+\begin{tikzpicture}
+\definecolor{corF}{RGB}{200,60,60}
+\definecolor{corV}{RGB}{60,150,90}
+
+\shade[left color=corF, right color=corV] (0,0) rectangle (9,1);
+\draw[thick] (0,0) rectangle (9,1);
+\draw[thick] (3,0) -- (3,1);
+\draw[thick] (6,0) -- (6,1);
+
+\node[above] at (1.5,1.1) {\textbf{Contradição}};
+\node[below, align=center] at (1.5,-0.3) {$p \land \neg p$ \\ (0\% de linhas V)};
+
+\node[above] at (4.5,1.1) {\textbf{Contingência}};
+\node[below, align=center] at (4.5,-0.3) {$p \land q$ \\ (parte das linhas V)};
+
+\node[above] at (7.5,1.1) {\textbf{Tautologia}};
+\node[below, align=center] at (7.5,-0.3) {$p \lor \neg p$ \\ (100\% de linhas V)};
+\end{tikzpicture}
+\end{center}
+Contradição e tautologia são os dois extremos do espectro; toda fórmula que não os ocupa é uma contingência — seu valor depende de fato das variáveis envolvidas.
+\end{examplebox}
+
+\begin{computationalbox}[Bloco Computacional 3: Classificando uma Fórmula Automaticamente]
+\textbf{Problema.} Dada uma fórmula (como função que recebe um dicionário de valores e devolve um booleano) e a lista de suas variáveis, determinar se ela é tautologia, contradição ou contingência.
+
+\textbf{Modelagem matemática.} Uma fórmula com $n$ variáveis possui $2^n$ atribuições possíveis (linhas da tabela-verdade). É tautologia se \emph{todas} as $2^n$ avaliações forem V; é contradição se \emph{nenhuma} for V; caso contrário, é contingência.
+
+\textbf{Algoritmo.} Geramos todas as $2^n$ combinações de V/F com \texttt{itertools.product}, avaliamos a fórmula em cada uma e verificamos os resultados com \texttt{all()} e \texttt{any()}.
+
+\textbf{Implementação:}
+\begin{lstlisting}[language=Python]
+from itertools import product
+
+def classificar_formula(formula_func, variaveis):
+    """
+    formula_func: funcao que recebe um dict {variavel: bool} e retorna bool
+    variaveis: lista com os nomes das variaveis proposicionais
+    """
+    resultados = []
+    for combinacao in product([True, False], repeat=len(variaveis)):
+        valores = dict(zip(variaveis, combinacao))
+        resultados.append(formula_func(valores))
+
+    if all(resultados):
+        return 'tautologia'
+    elif not any(resultados):
+        return 'contradicao'
+    else:
+        return 'contingencia'
+
+
+formula_contradicao = lambda v: v['p'] and not v['p']
+formula_tautologia  = lambda v: v['p'] or not v['p']
+formula_contingencia = lambda v: v['p'] and v['q']
+
+print("p AND NOT p  ->", classificar_formula(formula_contradicao, ['p']))
+print("p OR NOT p   ->", classificar_formula(formula_tautologia, ['p']))
+print("p AND q      ->", classificar_formula(formula_contingencia, ['p', 'q']))
+\end{lstlisting}
+
+\textbf{Execução:}
+\begin{lstlisting}[style=terminaloutput]
+p AND NOT p  -> contradicao
+p OR NOT p   -> tautologia
+p AND q      -> contingencia
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} A função testa exaustivamente todas as combinações possíveis das variáveis — exatamente o mesmo processo de construir uma tabela-verdade à mão, só que automatizado.
+
+\textbf{Complexidade.} A geração de combinações custa $O(2^n)$, e cada avaliação da fórmula custa $O(m)$, em que $m$ é o número de nós da fórmula (Bloco Computacional 2). O custo total é $O(2^n \cdot m)$ — \textbf{exponencial} no número de variáveis. É exatamente esse crescimento exponencial que torna o problema SAT computacionalmente difícil em geral.
+
+\textbf{Reflexão — como otimizar.} Para poucas variáveis, a força bruta é perfeitamente viável. Para dezenas ou centenas de variáveis, o crescimento exponencial torna essa abordagem inviável — é nesse ponto que entram algoritmos especializados como DPLL/CDCL (usados em \emph{SAT solvers} reais) e estruturas como \emph{Binary Decision Diagrams} (BDDs), que evitam testar todas as combinações explicitamente.
+\end{computationalbox}
+
+\begin{examplebox}[Exemplo 13 — Nível Aplicação em Ciência da Computação]
+Compiladores otimizadores realizam \textbf{eliminação de código morto} (\emph{dead code elimination}) justamente detectando contradições: se a análise estática prova que uma condição é sempre falsa, o bloco correspondente jamais executa e pode ser removido do binário final, reduzindo tamanho e tempo de execução. Simetricamente, se uma condição é provada tautológica, o desvio condicional é eliminado e o bloco é sempre executado — outra forma de otimização conhecida como \emph{constant folding} aplicada a expressões booleanas.
+\end{examplebox}
+
+Passamos agora ao conceito que conecta tautologia a uma noção fundamental: a de que duas fórmulas \emph{diferentes} podem representar exatamente a mesma proposição lógica.
+
+\begin{definitionbox}[Definição 4: Equivalência Lógica]
+As proposições compostas $p$ e $q$ são chamadas de \textbf{logicamente equivalentes}, ou simplesmente \textbf{equivalentes}, quando $p \leftrightarrow q$ é uma tautologia. Usamos a notação $p \Leftrightarrow q$ para indicar que $p$ e $q$ são equivalentes.
+\end{definitionbox}
+
+Lembrando o significado do conectivo bicondicional, $p \leftrightarrow q$ é uma tautologia exatamente quando, nas tabelas-verdade de $p$ e de $q$, as colunas de valores lógicos são idênticas linha a linha. É importante observar que o símbolo $\Leftrightarrow$ \textbf{não} é um conectivo lógico, e $p \Leftrightarrow q$ não é uma proposição composta: o símbolo apenas indica, no nível do texto matemático, que a fórmula proposicional $p \leftrightarrow q$ é uma tautologia.
+
+\textbf{Método de dedução: comparando tabelas-verdade.} Para provar que duas fórmulas são logicamente equivalentes, procedemos em três passos: (1) construímos a tabela-verdade de cada fórmula, linha por linha; (2) comparamos as colunas finais das duas fórmulas; (3) se as colunas forem idênticas em \emph{todas} as linhas, as fórmulas são equivalentes. Basta \emph{uma} linha divergente para that as fórmulas deixem de ser equivalentes — por isso o método exige checar todas as combinações de valores lógicos das variáveis envolvidas.
+
+\begin{challengebox}[Demonstração Didática 1: Lei de De Morgan $\neg(p \land q) \Leftrightarrow \neg p \lor \neg q$]
+\textbf{O que queremos provar.} Que $\neg(p \land q)$ e $\neg p \lor \neg q$ são logicamente equivalentes.
+
+\textbf{Qual a estratégia.} Construir a tabela-verdade de ambas as fórmulas e verificar se suas colunas finais coincidem em todas as linhas — o método de dedução por comparação de tabelas-verdade descrito acima.
+
+\textbf{Fatos utilizados.} A definição de equivalência lógica (Definição 4) e as tabelas-verdade da negação, conjunção e disjunção.
+
+\textbf{A demonstração em si.}
+\begin{center}
+\textbf{Tabela 10: Verificação de $\neg(p \land q) \Leftrightarrow \neg p \lor \neg q$}
+\[
+\begin{array}{|c|c|c|c|c|c|c|}
+    \hline
+    p & q & p \land q & \neg(p \land q) & \neg p & \neg q & \neg p \lor \neg q \\
+    \hline
+    V & V & V & F & F & F & F \\
+    V & F & F & V & F & V & V \\
+    F & V & F & V & V & F & V \\
+    F & F & F & V & V & V & V \\
+    \hline
+\end{array}
+\]
+\end{center}
+As colunas $\neg(p \land q)$ e $\neg p \lor \neg q$ são idênticas (F, V, V, V) em todas as quatro linhas.
+
+\textbf{Por que funciona.} Como $p$ e $q$ têm apenas dois valores lógicos possíveis cada, existem exatamente $2^2 = 4$ combinações — um número finito. Verificar todas elas exaustivamente é suficiente para garantir a equivalência em \emph{qualquer} atribuição possível, sem exceção.
+
+\textbf{Onde aparece na Computação.} Esta é uma das duas leis de De Morgan, amplamente usada em otimização de código (simplificar \texttt{not (a and b)} para \texttt{(not a) or (not b)}), em simplificação de circuitos digitais (converter portas AND+NOT em portas OR+NOT, ou vice-versa, conforme a tecnologia disponível) e em reescrita de consultas em bancos de dados para tornar predicados mais eficientes de avaliar.
+\end{challengebox}
+
+\begin{examplebox}[Exemplo 14 — Nível Visual]
+A equivalência lógica pode ser vista como duas implementações diferentes — mas comportamentalmente idênticas — do mesmo circuito lógico:
+\begin{center}
+\begin{tikzpicture}[
+    gate/.style={draw, thick, minimum width=1.4cm, minimum height=0.8cm, font=\small},
+    every node/.style={font=\small}
+]
+\node[gate] (and1) at (0,0) {AND};
+\node[gate] (not1) at (2.2,0) {NOT};
+\node at (0,-1.1) {\small $p,\,q$};
+\draw[->, thick] (and1) -- (not1);
+\draw[->, thick] (not1) -- ++(1.2,0) node[right] {$\neg(p \land q)$};
+\node[above] at (1.1,0.9) {\textbf{Circuito A}};
+
+\node at (1.1,-2.3) {\Large $\equiv$};
+
+\node[gate] (not2a) at (-1,-4) {NOT};
+\node[gate] (not2b) at (-1,-5) {NOT};
+\node[gate] (or2) at (1.4,-4.5) {OR};
+\draw[->, thick] (not2a) -- (or2);
+\draw[->, thick] (not2b) -- (or2);
+\draw[->, thick] (or2) -- ++(1.2,0) node[right] {$\neg p \lor \neg q$};
+\node[above] at (0.2,-3.5) {\textbf{Circuito B}};
+\end{tikzpicture}
+\end{center}
+Os dois circuitos recebem as mesmas entradas $p$ e $q$ e produzem, para \emph{qualquer} combinação de entradas, exatamente a mesma saída — é isso que significa, no nível do hardware, duas expressões serem logicamente equivalentes.
+\end{examplebox}
+
+\begin{computationalbox}[Bloco Computacional 4: Verificando Equivalência Lógica]
+\textbf{Problema.} Dadas duas fórmulas (como funções) e suas variáveis, determinar automaticamente se elas são logicamente equivalentes.
+
+\textbf{Modelagem matemática.} Pela Definição 4, $f_1 \Leftrightarrow f_2$ se e somente se $f_1(v) = f_2(v)$ para \emph{toda} atribuição $v$ possível das variáveis — ou seja, se as duas funções nunca divergem em nenhuma das $2^n$ combinações.
+
+\textbf{Algoritmo.} Percorremos todas as combinações com \texttt{itertools.product} e, na primeira divergência encontrada, retornamos \texttt{False} imediatamente (não é necessário testar o restante); se nenhuma divergência for encontrada após todas as combinações, retornamos \texttt{True}.
+
+\textbf{Implementação:}
+\begin{lstlisting}[language=Python]
+from itertools import product
+
+def sao_equivalentes(f1, f2, variaveis):
+    """
+    Retorna True se f1 e f2 produzem o mesmo resultado
+    para TODAS as combinacoes possiveis de valores.
+    """
+    for combinacao in product([True, False], repeat=len(variaveis)):
+        valores = dict(zip(variaveis, combinacao))
+        if f1(valores) != f2(valores):
+            return False
+    return True
+
+
+# Lei de De Morgan: NOT (p AND q)  vs  (NOT p) OR (NOT q)
+f1 = lambda v: not (v['p'] and v['q'])
+f2 = lambda v: (not v['p']) or (not v['q'])
+
+# Formula NAO equivalente, para comparacao
+f3 = lambda v: v['p'] and v['q']
+
+print("NOT(p AND q) == (NOT p) OR (NOT q) ? ",
+      sao_equivalentes(f1, f2, ['p', 'q']))
+print("NOT(p AND q) == p AND q ?            ",
+      sao_equivalentes(f1, f3, ['p', 'q']))
+\end{lstlisting}
+
+\textbf{Execução:}
+\begin{lstlisting}[style=terminaloutput]
+NOT(p AND q) == (NOT p) OR (NOT q) ?  True
+NOT(p AND q) == p AND q ?             False
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} A primeira chamada confirma computacionalmente a Lei de De Morgan demonstrada na Demonstração Didática 1. A segunda mostra que o algoritmo também identifica corretamente fórmulas \emph{não} equivalentes, retornando \texttt{False} assim que encontra a primeira linha divergente.
+
+\textbf{Complexidade.} Pior caso $O(2^n \cdot m)$, igual ao Bloco Computacional 3 — mas com uma otimização importante: o retorno antecipado (\emph{early exit}) na primeira divergência torna o caso médio, na prática, muito mais rápido quando as fórmulas \emph{não} são equivalentes.
+
+\textbf{Reflexão — como otimizar.} O mesmo limite exponencial do Bloco Computacional 3 se aplica aqui. Verificadores de equivalência de circuitos usados na indústria (\emph{Equivalence Checking} em EDA — \emph{Electronic Design Automation}) não testam todas as combinações: eles usam BDDs e técnicas de SAT para provar equivalência (ou encontrar um contraexemplo) sem enumeração exaustiva, mesmo em circuitos com milhares de variáveis.
+\end{computationalbox}
+
+\begin{examplebox}[Exemplo 15 — Nível Aplicação em Ciência da Computação]
+Toda porta lógica NAND (NOT-AND) pode ser reescrita, pela Lei de De Morgan, como uma combinação de portas NOT e OR. Essa propriedade é explorada industrialmente: como a porta NAND é \emph{funcionalmente completa} (qualquer circuito lógico pode ser construído usando apenas portas NAND), fabricantes de chips frequentemente projetam circuitos inteiros usando um único tipo de porta física, reduzindo custo de fabricação — e é a equivalência lógica, garantida matematicamente, que assegura que o circuito resultante se comporta exatamente como o circuito original especificado com AND, OR e NOT.
+\end{examplebox}
+
+\subsubsection*{Conexão com a Ciência da Computação}
+
+Os conceitos de fórmula proposicional, tautologia, contradição e equivalência lógica reaparecem ao longo de todo o curso de Ciência da Computação:
+
+\begin{itemize}
+    \item \textbf{Compiladores e interpretadores:} análise sintática de expressões booleanas (árvores sintáticas), eliminação de código morto e \emph{constant folding} a partir de contradições e tautologias detectadas estaticamente.
+    \item \textbf{Bancos de dados:} otimizadores de consultas reescrevem predicados em cláusulas \texttt{WHERE} para formas logicamente equivalentes, porém mais baratas de avaliar (por exemplo, aplicando De Morgan para reordenar condições e permitir uso de índices).
+    \item \textbf{Circuitos digitais:} simplificação e minimização de circuitos lógicos (mapas de Karnaugh, mais adiante no curso) dependem inteiramente de provar equivalências entre expressões booleanas.
+    \item \textbf{Inteligência Artificial:} sistemas baseados em regras e bases de conhecimento verificam consistência (ausência de contradições) entre fatos e regras antes de realizar inferências.
+    \item \textbf{Verificação formal e SAT solvers:} determinar se uma fórmula é satisfazível (não é uma contradição) é o problema central da área, com aplicações em verificação de hardware, software e protocolos de segurança.
+\end{itemize}
+
+\subsubsection*{Exercícios e Projetos}
+
+\begin{enumerate}
+    \item[\textbf{Fundamentos.}]
+    \begin{enumerate}
+        \item Reescreva, com todos os parênteses explícitos, a fórmula $p \land q \lor \neg r \rightarrow p \leftrightarrow q$.
+        \item Construa a tabela-verdade completa de $\neg p \lor (q \land r)$.
+        \item Classifique cada fórmula como tautologia, contradição ou contingência: (a) $p \rightarrow (p \lor q)$; (b) $(p \land \neg p) \land q$; (c) $p \leftrightarrow \neg p$.
+    \end{enumerate}
+
+    \item[\textbf{Compreensão.}]
+    \begin{enumerate}
+        \item Explique, em suas próprias palavras, por que $p \Leftrightarrow q$ não é o mesmo tipo de objeto que $p \leftrightarrow q$.
+        \item Por que basta encontrar \emph{uma} linha divergente nas tabelas-verdade para refutar uma suposta equivalência lógica?
+    \end{enumerate}
+
+    \item[\textbf{Aplicação.}]
+    \begin{enumerate}
+        \item Use o método de comparação de tabelas-verdade para verificar se $p \rightarrow q$ é logicamente equivalente a $\neg p \lor q$.
+        \item Verifique se a segunda Lei de De Morgan, $\neg(p \lor q) \Leftrightarrow \neg p \land \neg q$, é válida, construindo as tabelas-verdade correspondentes.
+    \end{enumerate}
+
+    \item[\textbf{Desafio.}]
+    \begin{enumerate}
+        \item Prove ou refute: $(p \rightarrow q) \land (q \rightarrow p)$ é logicamente equivalente a $p \leftrightarrow q$.
+        \item Encontre uma fórmula com três variáveis proposicionais que seja uma contingência, mas que se torne uma tautologia se você remover uma das variáveis (substituindo-a por uma constante V ou F fixa). Justifique.
+    \end{enumerate}
+
+    \item[\textbf{Programação.}]
+    \begin{enumerate}
+        \item Estenda a função \texttt{avaliar\_formula} do Bloco Computacional 2 para aceitar também os conectivos \texttt{'NAND'} e \texttt{'NOR'}.
+        \item Escreva uma função \texttt{gerar\_tabela\_verdade(formula, variaveis)} que retorne, como lista de dicionários, a tabela-verdade completa de uma fórmula representada no formato do Bloco Computacional 2.
+    \end{enumerate}
+
+    \item[\textbf{Experimentos Computacionais.}]
+    \begin{enumerate}
+        \item Usando a função \texttt{classificar\_formula} do Bloco Computacional 3, gere aleatoriamente 20 fórmulas com 2 e 3 variáveis e calcule qual fração delas é tautologia, contradição ou contingência. Alguma proporção chama sua atenção?
+        \item Meça, com o módulo \texttt{time}, o tempo de execução de \texttt{sao\_equivalentes} para fórmulas com 2, 5, 10, 15 e 20 variáveis (usando fórmulas simples como \texttt{lambda v: all(v.values())}). Plote o crescimento do tempo e relacione com a complexidade $O(2^n)$ discutida no Bloco Computacional 3.
+    \end{enumerate}
+\end{enumerate}
+
+\begin{challengebox}[Projeto Integrador: Verificador de Equivalências]
+Combinando os Blocos Computacionais 2, 3 e 4 desta seção, construa um pequeno programa em Python que:
+\begin{enumerate}
+    \item Receba duas fórmulas proposicionais no formato de tupla aninhada (Bloco Computacional 2);
+    \item Extraia automaticamente a lista de variáveis presentes em cada fórmula;
+    \item Gere e imprima, lado a lado, as tabelas-verdade completas das duas fórmulas;
+    \item Informe se as fórmulas são logicamente equivalentes e, caso não sejam, aponte a primeira linha em que os valores divergem.
+\end{enumerate}
+Teste seu programa com as duas Leis de De Morgan e com pelo menos um par de fórmulas propositalmente \emph{não} equivalentes.
+\end{challengebox}
+
+%%% ============================================================
+%%% LEIS DE EQUIVALÊNCIA LÓGICA E SIMPLIFICAÇÃO DE FÓRMULAS
+%%% ============================================================
+\section{Leis de Equivalência Lógica e Simplificação de Fórmulas}
+\label{sec:leis-equivalencia}
+
+\subsection{Situação-problema: duas condições, um único comportamento?}
+
+Em uma revisão de código, dois desenvolvedores implementaram, de forma independente, a condição que \emph{bloqueia} o acesso a um recurso protegido. Três predicados aparecem nas duas versões: $L$ (``o usuário está logado''), $A$ (``o usuário é administrador'') e $D$ (``o usuário é dono do recurso'').
+
+\begin{lstlisting}[language=Python]
+# Versao 1
+if not ((logado() and admin()) or (logado() and dono())):
+    bloquear()
+
+# Versao 2
+if not logado() or (not admin() and not dono()):
+    bloquear()
+\end{lstlisting}
+
+O revisor precisa responder: as duas versões bloqueiam o acesso exatamente nas mesmas situações? Com três predicados, basta construir uma tabela-verdade de $2^3=8$ linhas. Condições reais, porém, envolvem dezenas de predicados: com $n=30$ seriam $2^{30}=1\,073\,741\,824$ linhas. Além do custo, a tabela apenas \emph{responde} sim ou não; ela não mostra \emph{por que} as condições coincidem nem como transformar uma na outra.
+
+Precisamos de um método que \emph{transforme} fórmulas preservando o valor lógico, sem enumerar interpretações. Esse método é a \textbf{álgebra das proposições}, cujas peças básicas são as leis de equivalência apresentadas a seguir. As duas versões acima serão retomadas no Exemplo 20.
+
+\subsection{Leis notáveis de equivalência}
+
+Na Definição 4, duas fórmulas foram chamadas de equivalentes quando o bicondicional entre elas é uma tautologia, o que se verifica comparando as colunas de suas tabelas-verdade. Em vez de recalcular tabelas a cada problema, catalogamos as equivalências mais úteis. Neste texto, o símbolo $\equiv$ é usado como sinônimo de $\Leftrightarrow$, pois ambos aparecem na literatura.
+
+\begin{definitionbox}
+\textbf{Teorema 1 (Leis de equivalência).} Para quaisquer fórmulas proposicionais $p$, $q$ e $r$, valem todas as equivalências das Tabelas 11 e 12. Nelas, $\mathbf{T}$ representa uma tautologia qualquer e $\mathbf{F}$ uma contradição qualquer.
+\end{definitionbox}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\textbf{Tabela 11} --- Leis básicas de equivalência\par\smallskip
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Equivalência} & \textbf{Nome}\\ \hline
+$p\land\mathbf{T}\Leftrightarrow p$ & Identidade\\
+$p\lor\mathbf{F}\Leftrightarrow p$ & Identidade\\
+$p\lor\mathbf{T}\Leftrightarrow\mathbf{T}$ & Dominação\\
+$p\land\mathbf{F}\Leftrightarrow\mathbf{F}$ & Dominação\\
+$p\lor p\Leftrightarrow p$ & Idempotência\\
+$p\land p\Leftrightarrow p$ & Idempotência\\
+$\neg\neg p\Leftrightarrow p$ & Dupla negação\\
+$p\lor q\Leftrightarrow q\lor p$ & Comutativa\\
+$p\land q\Leftrightarrow q\land p$ & Comutativa\\
+$(p\lor q)\lor r\Leftrightarrow p\lor(q\lor r)$ & Associativa\\
+$(p\land q)\land r\Leftrightarrow p\land(q\land r)$ & Associativa\\
+$p\lor(q\land r)\Leftrightarrow(p\lor q)\land(p\lor r)$ & Distributiva\\
+$p\land(q\lor r)\Leftrightarrow(p\land q)\lor(p\land r)$ & Distributiva\\
+$\neg(p\lor q)\Leftrightarrow\neg p\land\neg q$ & Lei de De Morgan\\
+$\neg(p\land q)\Leftrightarrow\neg p\lor\neg q$ & Lei de De Morgan\\
+$p\lor(p\land q)\Leftrightarrow p$ & Absorção\\
+$p\land(p\lor q)\Leftrightarrow p$ & Absorção\\
+$p\lor\neg p\Leftrightarrow\mathbf{T}$ & Terceiro excluído\\
+$p\land\neg p\Leftrightarrow\mathbf{F}$ & Não contradição\\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\textbf{Tabela 12} --- Leis envolvendo condicional e bicondicional\par\smallskip
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Equivalência} & \textbf{Nome}\\ \hline
+$p\rightarrow q\Leftrightarrow\neg p\lor q$ & Equivalência condicional\\
+$p\rightarrow q\Leftrightarrow\neg q\rightarrow\neg p$ & Contrapositiva\\
+$p\lor q\Leftrightarrow\neg p\rightarrow q$ & Disjunção\\
+$p\land q\Leftrightarrow\neg(p\rightarrow\neg q)$ & Conjunção\\
+$\neg(p\rightarrow q)\Leftrightarrow p\land\neg q$ & Negação da condicional\\
+$(p\rightarrow q)\land(p\rightarrow r)\Leftrightarrow p\rightarrow(q\land r)$ & Distribuição da condicional (e)\\
+$(p\rightarrow r)\land(q\rightarrow r)\Leftrightarrow(p\lor q)\rightarrow r$ & Distribuição da condicional (ou no antecedente)\\
+$(p\rightarrow q)\lor(p\rightarrow r)\Leftrightarrow p\rightarrow(q\lor r)$ & Distribuição da condicional (ou no consequente)\\
+$p\leftrightarrow q\Leftrightarrow(p\rightarrow q)\land(q\rightarrow p)$ & Bicondicional\\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Interpretação computacional.} Cada linha das tabelas é um \emph{esquema de reescrita}: sempre que um compilador, um otimizador de consultas ou um provador automático encontra um padrão do lado esquerdo, pode substituí-lo pelo lado direito (e vice-versa) sem alterar o resultado da avaliação. As letras $p$, $q$ e $r$ funcionam como \emph{variáveis de padrão}: podem ser instanciadas por fórmulas quaisquer, como $A\rightarrow B$ ou $\neg C\land D$. O teorema seguinte garante que essa prática é correta.
+
+\begin{definitionbox}
+\textbf{Teorema 2 (Instanciação e Substituição).}
+\begin{enumerate}
+\item[(a)] Se $\alpha\Leftrightarrow\beta$ é uma equivalência entre fórmulas construídas com as letras $p_1,\ldots,p_n$, ela continua válida quando cada $p_i$ é substituída, de modo uniforme, por uma fórmula qualquer.
+\item[(b)] Se $\alpha\Leftrightarrow\beta$ e $\gamma'$ é obtida de $\gamma$ trocando uma ocorrência da subfórmula $\alpha$ por $\beta$, então $\gamma\Leftrightarrow\gamma'$.
+\end{enumerate}
+\end{definitionbox}
+
+\textbf{Por que funciona.} Em uma interpretação fixada, o valor lógico de $\gamma$ depende da subfórmula $\alpha$ apenas por meio do \emph{valor lógico} de $\alpha$. Como $\alpha$ e $\beta$ têm o mesmo valor em toda interpretação, trocar uma pela outra não altera o valor de $\gamma$. Para (a), qualquer interpretação das fórmulas substituídas induz uma interpretação das letras originais, na qual a equivalência já é conhecida.
+
+\begin{warningbox}
+\textbf{Erros frequentes ao usar as leis.}
+\begin{itemize}
+\item \textbf{Distribuir a negação sem trocar o conectivo.} $\neg(p\land q)\Leftrightarrow\neg p\land\neg q$ é \emph{falsa}: De Morgan exige trocar $\land$ por $\lor$ (e vice-versa).
+\item \textbf{Confundir $\mathbf{T}$ e $\mathbf{F}$ com valores.} Nas leis, $\mathbf{T}$ e $\mathbf{F}$ são \emph{fórmulas} (uma tautologia e uma contradição). Nas tabelas-verdade, V e F são \emph{valores lógicos}. O material de aula usa V e F para as duas coisas; aqui a distinção é mantida por clareza.
+\item \textbf{Trocar a condicional pela recíproca.} $p\rightarrow q$ e $q\rightarrow p$ não são equivalentes. A contrapositiva é $\neg q\rightarrow\neg p$.
+\end{itemize}
+\end{warningbox}
+
+\subsubsection*{Nível 1 --- Exemplos matemáticos}
+
+\begin{examplebox}
+\textbf{Exemplo 16 (Lei de De Morgan, segunda forma).} A primeira forma, $\neg(p\land q)\Leftrightarrow\neg p\lor\neg q$, foi verificada na Demonstração Didática 1. Verificamos agora que $\neg(p\lor q)\Leftrightarrow\neg p\land\neg q$.
+
+\begin{center}
+\small
+\textbf{Tabela 13} --- Verificação da segunda lei de De Morgan\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $\neg p$ & $\neg q$ & $p\lor q$ & $\neg(p\lor q)$ & $\neg p\land\neg q$\\ \hline
+V & V & F & F & V & F & F\\
+V & F & F & V & V & F & F\\
+F & V & V & F & V & F & F\\
+F & F & V & V & F & V & V\\ \hline
+\end{tabular}
+\end{center}
+
+As duas últimas colunas são idênticas; logo, $\neg(p\lor q)\leftrightarrow(\neg p\land\neg q)$ é uma tautologia e as fórmulas são equivalentes.
+\end{examplebox}
+
+\begin{examplebox}
+\textbf{Exemplo 17 (Distributividade da disjunção sobre a conjunção).} Mostramos que $p\lor(q\land r)\Leftrightarrow(p\lor q)\land(p\lor r)$. Como há três letras, a tabela possui $2^3=8$ linhas.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\textbf{Tabela 14} --- Distributividade de $\lor$ sobre $\land$\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $r$ & $q\land r$ & $p\lor(q\land r)$ & $p\lor q$ & $p\lor r$ & $(p\lor q)\land(p\lor r)$\\ \hline
+V & V & V & V & V & V & V & V\\
+V & V & F & F & V & V & V & V\\
+V & F & V & F & V & V & V & V\\
+V & F & F & F & V & V & V & V\\
+F & V & V & V & V & V & V & V\\
+F & V & F & F & F & V & F & F\\
+F & F & V & F & F & F & V & F\\
+F & F & F & F & F & F & F & F\\ \hline
+\end{tabular}
+\end{center}
+
+As colunas de $p\lor(q\land r)$ e de $(p\lor q)\land(p\lor r)$ coincidem nas oito linhas. Essa equivalência é a \emph{propriedade distributiva da disjunção em relação à conjunção}.
+\end{examplebox}
+
+\begin{examplebox}
+\textbf{Exemplo 18 (Contrapositiva).} A fórmula $\neg q\rightarrow\neg p$ é a \emph{contrapositiva} de $p\rightarrow q$.
+
+\begin{center}
+\small
+\textbf{Tabela 15} --- Condicional e contrapositiva\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $\neg p$ & $\neg q$ & $p\rightarrow q$ & $\neg q\rightarrow\neg p$\\ \hline
+V & V & F & F & V & V\\
+V & F & F & V & F & F\\
+F & V & V & F & V & V\\
+F & F & V & V & V & V\\ \hline
+\end{tabular}
+\end{center}
+
+As duas últimas colunas são idênticas; portanto $p\rightarrow q\Leftrightarrow\neg q\rightarrow\neg p$. Não confunda a contrapositiva com a \emph{recíproca} $q\rightarrow p$ nem com a \emph{inversa} $\neg p\rightarrow\neg q$: estas duas são equivalentes entre si, mas \emph{não} são equivalentes a $p\rightarrow q$ (basta observar a linha em que $p$ é F e $q$ é V).
+\end{examplebox}
+
+\subsubsection*{Nível 2 --- Exemplo visual}
+
+\begin{examplebox}
+\textbf{Exemplo 19 (Distributividade vista como igualdade de regiões).} Para uma fórmula $\varphi$, chamamos de \emph{conjunto-verdade} de $\varphi$, e escrevemos $\mathcal{V}(\varphi)$, o conjunto das interpretações que tornam $\varphi$ verdadeira. Desenhando um círculo para cada letra ($\mathcal{V}(p)$, $\mathcal{V}(q)$, $\mathcal{V}(r)$), as $2^3=8$ regiões do diagrama (incluindo a exterior aos círculos) correspondem às 8 linhas da Tabela 14. A disjunção corresponde à união, a conjunção à interseção e a negação ao complemento.
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  % ---------------- painel da esquerda: p OU (q E r) ----------------
+  \coordinate (P1) at (-0.6,0.5);
+  \coordinate (Q1) at (0.6,0.5);
+  \coordinate (R1) at (0,-0.5);
+  \fill[blue!30] (P1) circle (1.05);
+  \begin{scope}
+    \clip (Q1) circle (1.05);
+    \fill[blue!30] (R1) circle (1.05);
+  \end{scope}
+  \draw (P1) circle (1.05) (Q1) circle (1.05) (R1) circle (1.05);
+  \draw (-2.2,-2.1) rectangle (2.2,1.9);
+  \node at (-1.8,1.5) {$p$};
+  \node at (1.8,1.5) {$q$};
+  \node at (1.3,-1.6) {$r$};
+  \node at (0,2.4) {$p\lor(q\land r)$};
+
+  \node at (3.5,0) {\Large $=$};
+
+  % ---------------- painel da direita: (p OU q) E (p OU r) ----------------
+  \coordinate (P2) at (6.4,0.5);
+  \coordinate (Q2) at (7.6,0.5);
+  \coordinate (R2) at (7,-0.5);
+  \begin{scope}
+    \clip (P2) circle (1.05) (Q2) circle (1.05);   % uniao P u Q
+    \clip (P2) circle (1.05) (R2) circle (1.05);   % uniao P u R
+    \fill[blue!30] (4.8,-2.1) rectangle (9.2,1.9);
+  \end{scope}
+  \draw (P2) circle (1.05) (Q2) circle (1.05) (R2) circle (1.05);
+  \draw (4.8,-2.1) rectangle (9.2,1.9);
+  \node at (5.2,1.5) {$p$};
+  \node at (8.8,1.5) {$q$};
+  \node at (8.3,-1.6) {$r$};
+  \node at (7,2.4) {$(p\lor q)\land(p\lor r)$};
+\end{tikzpicture}
+\end{center}
+
+\emph{Legenda:} à esquerda, sombreamos $\mathcal{V}(p)\cup(\mathcal{V}(q)\cap\mathcal{V}(r))$; à direita, $(\mathcal{V}(p)\cup\mathcal{V}(q))\cap(\mathcal{V}(p)\cup\mathcal{V}(r))$. As regiões sombreadas coincidem, e a região exterior (interpretação $p,q,r=$ F) fica sem sombra nos dois painéis, como na última linha da Tabela 14. A equivalência lógica é, portanto, uma \emph{igualdade de conjuntos-verdade}.
+\end{examplebox}
+
+\subsubsection*{Nível 3 --- Exemplo computacional}
+
+\begin{computationalbox}
+\textbf{Bloco Computacional 5 --- Verificador do catálogo de leis}
+
+\textbf{Problema.} Verificar por computação que cada equivalência do Teorema 1 é de fato uma equivalência lógica e, ao mesmo tempo, detectar automaticamente uma ``lei'' falsa por meio de um contraexemplo.
+
+\textbf{Modelagem matemática.} Uma lei é um par $(\alpha,\beta)$ de fórmulas sobre $n$ letras. Ela é válida se, e somente se, $\alpha$ e $\beta$ têm o mesmo valor lógico em cada uma das $2^n$ interpretações, isto é, se $\alpha\leftrightarrow\beta$ é tautologia (Definição 4). Uma interpretação em que os valores diferem é um \emph{contraexemplo}. As fórmulas são tuplas aninhadas, no mesmo formato já usado por \texttt{avaliar\_formula}. Como o catálogo não possui constantes, $\mathbf{T}$ é representada por $p\lor\neg p$ e $\mathbf{F}$ por $p\land\neg p$.
+
+\textbf{Algoritmo.}
+\begin{enumerate}
+\item Construir o catálogo de leis como lista de triplas (nome, lado esquerdo, lado direito).
+\item Para cada lei, percorrer todas as atribuições de valores às letras com \texttt{itertools.product}.
+\item Se algum par de valores diferir, devolver a interpretação (contraexemplo); caso contrário, devolver \texttt{None}.
+\end{enumerate}
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+from itertools import product
+
+# construtores abreviados de formulas (tuplas aninhadas)
+def VAR(nome):  return ('VAR', nome)
+def NOT(a):     return ('NOT', a)
+def AND(a, b):  return ('AND', a, b)
+def OR(a, b):   return ('OR', a, b)
+def IMP(a, b):  return ('IMP', a, b)
+def IFF(a, b):  return ('IFF', a, b)
+
+def verificar_lei(lado_e, lado_d, variaveis):
+    """Retorna None se a lei e valida; senao, um contraexemplo."""
+    for bits in product([True, False], repeat=len(variaveis)):
+        valores = dict(zip(variaveis, bits))
+        if avaliar_formula(lado_e, valores) != avaliar_formula(lado_d, valores):
+            return valores
+    return None
+
+p, q, r = VAR('p'), VAR('q'), VAR('r')
+T = OR(p, NOT(p))     # uma tautologia
+F = AND(p, NOT(p))    # uma contradicao
+
+LEIS = [
+    ('Identidade',        AND(p, T),         p),
+    ('Identidade',        OR(p, F),          p),
+    ('Dominacao',         OR(p, T),          T),
+    ('Dominacao',         AND(p, F),         F),
+    ('Idempotencia',      OR(p, p),          p),
+    ('Idempotencia',      AND(p, p),         p),
+    ('Dupla negacao',     NOT(NOT(p)),       p),
+    ('Comutativa',        OR(p, q),          OR(q, p)),
+    ('Comutativa',        AND(p, q),         AND(q, p)),
+    ('Associativa',       OR(OR(p, q), r),   OR(p, OR(q, r))),
+    ('Associativa',       AND(AND(p, q), r), AND(p, AND(q, r))),
+    ('Distributiva',      OR(p, AND(q, r)),  AND(OR(p, q), OR(p, r))),
+    ('Distributiva',      AND(p, OR(q, r)),  OR(AND(p, q), AND(p, r))),
+    ('De Morgan',         NOT(OR(p, q)),     AND(NOT(p), NOT(q))),
+    ('De Morgan',         NOT(AND(p, q)),    OR(NOT(p), NOT(q))),
+    ('Absorcao',          OR(p, AND(p, q)),  p),
+    ('Absorcao',          AND(p, OR(p, q)),  p),
+    ('Terceiro excluido', OR(p, NOT(p)),     T),
+    ('Nao contradicao',   AND(p, NOT(p)),    F),
+    ('Condicional',       IMP(p, q),         OR(NOT(p), q)),
+    ('Contrapositiva',    IMP(p, q),         IMP(NOT(q), NOT(p))),
+    ('Disjuncao',         OR(p, q),          IMP(NOT(p), q)),
+    ('Conjuncao',         AND(p, q),         NOT(IMP(p, NOT(q)))),
+    ('Negacao condic.',   NOT(IMP(p, q)),    AND(p, NOT(q))),
+    ('Distrib. cond. e',  AND(IMP(p, q), IMP(p, r)), IMP(p, AND(q, r))),
+    ('Distrib. cond. ou (antec.)',
+                          AND(IMP(p, r), IMP(q, r)), IMP(OR(p, q), r)),
+    ('Distrib. cond. ou (conseq.)',
+                          OR(IMP(p, q), IMP(p, r)),  IMP(p, OR(q, r))),
+    ('Bicondicional',     IFF(p, q),         AND(IMP(p, q), IMP(q, p))),
+]
+
+falhas = [nome for nome, lado_e, lado_d in LEIS
+          if verificar_lei(lado_e, lado_d, ['p', 'q', 'r']) is not None]
+print(len(LEIS) - len(falhas), 'de', len(LEIS), 'leis verificadas')
+
+# "leis" falsas: erros comuns
+print('p->q  <=>  q->p     :', verificar_lei(IMP(p, q), IMP(q, p), ['p', 'q']))
+print('~(p&q) <=> ~p & ~q  :',
+      verificar_lei(NOT(AND(p, q)), AND(NOT(p), NOT(q)), ['p', 'q']))
+\end{lstlisting}
+
+\textbf{Execução.}
+\begin{lstlisting}[style=terminaloutput]
+28 de 28 leis verificadas
+p->q  <=>  q->p     : {'p': True, 'q': False}
+~(p&q) <=> ~p & ~q  : {'p': True, 'q': False}
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} As 28 linhas das Tabelas 11 e 12 (incluindo terceiro excluído e não contradição) são confirmadas. Para as duas ``leis'' falsas, a função devolve o primeiro contraexemplo encontrado: com $p=$ V e $q=$ F, a condicional $p\rightarrow q$ é falsa e sua recíproca é verdadeira; do mesmo modo, $\neg(p\land q)$ é verdadeira e $\neg p\land\neg q$ é falsa. Um único contraexemplo basta para refutar uma suposta equivalência.
+
+\textbf{Complexidade.} Para uma lei com $n$ letras e fórmulas de tamanho $m$, o custo é $O(2^n\cdot m)$ no pior caso (lei válida, sem saída antecipada). No catálogo, $n\le 3$, logo o custo total é $O(L\cdot m)$ para $L$ leis; em geral, o custo é exponencial em $n$.
+
+\textbf{Reflexão.} Duas melhorias são possíveis. (i) Representar cada letra por um inteiro de $2^n$ bits (sua coluna da tabela-verdade) e trocar $\land,\lor,\neg$ por operações bit a bit: comparar duas fórmulas passa a ser comparar dois inteiros. (ii) Para $n$ grande, verificar $\alpha\leftrightarrow\beta$ como a insatisfatibilidade de $\neg(\alpha\leftrightarrow\beta)$ com um SAT solver. Testes aleatórios só \emph{refutam} equivalências; não as provam.
+\end{computationalbox}
+
+\subsubsection*{Nível 4 --- Aplicação em Ciência da Computação}
+
+\begin{examplebox}
+\textbf{Exemplo 20 (Refatoração da condição de bloqueio de acesso).}
+
+\textbf{Contexto.} São as duas versões da situação-problema. O predicado $L$ (\texttt{logado()}) consulta a sessão do usuário e é custoso; na Versão 1, ele pode ser avaliado duas vezes.
+
+\textbf{Modelagem.} A Versão 1 corresponde a $\neg\big((L\land A)\lor(L\land D)\big)$ e a Versão 2 a $\neg L\lor(\neg A\land\neg D)$.
+
+\textbf{Transformação.}
+\begin{align*}
+\neg\big((L\land A)\lor(L\land D)\big)
+  &\Leftrightarrow \neg\big(L\land(A\lor D)\big) && \text{(distributiva, lida da direita para a esquerda)}\\
+  &\Leftrightarrow \neg L\lor\neg(A\lor D)        && \text{(De Morgan)}\\
+  &\Leftrightarrow \neg L\lor(\neg A\land\neg D)  && \text{(De Morgan)}
+\end{align*}
+
+\textbf{Resultado.} A Versão 1 é equivalente à Versão 2. Além de provada sem tabela, a transformação mostra o ganho: $L$ aparece uma única vez, em evidência.
+
+\textbf{Verificação computacional} (usando \texttt{verificar\_lei} do Bloco Computacional 5):
+\begin{lstlisting}[language=Python]
+L, A, D = VAR('L'), VAR('A'), VAR('D')
+v1 = NOT(OR(AND(L, A), AND(L, D)))
+v2 = OR(NOT(L), AND(NOT(A), NOT(D)))
+print(verificar_lei(v1, v2, ['L', 'A', 'D']))
+\end{lstlisting}
+\begin{lstlisting}[style=terminaloutput]
+None
+\end{lstlisting}
+O valor \texttt{None} indica ausência de contraexemplo.
+
+\textbf{Ressalva.} As leis valem para \emph{fórmulas}; programas reais têm ordem de avaliação, curto-circuito, efeitos colaterais e exceções. Em \texttt{x != 0 and 1/x > 0}, a comutatividade de $\land$ deixa de valer como transformação de \emph{código}: inverter a ordem provoca divisão por zero. A refatoração acima é segura porque os predicados são supostamente \emph{puros} (sem efeitos colaterais).
+\end{examplebox}
+
+\subsection{Simplificação de fórmulas por reescrita}
+
+Uma expressão lógica pode ser transformada em outra equivalente sem alterar seu valor lógico; essas transformações, justificadas pelo Teorema 2, são a base da simplificação de expressões, da otimização de circuitos digitais, de compiladores, de verificadores formais, de SAT solvers e da reescrita de consultas em bancos de dados. Todas as leis poderiam ser conferidas por tabelas-verdade, mas o interesse está em \emph{aplicá-las em cadeia}. Uma estratégia geral, que será automatizada no Bloco Computacional 6, é:
+
+\begin{enumerate}
+\item \textbf{Eliminar} $\rightarrow$ e $\leftrightarrow$, usando $p\rightarrow q\Leftrightarrow\neg p\lor q$ e a lei do bicondicional.
+\item \textbf{Empurrar as negações} até as letras proposicionais, por De Morgan e dupla negação.
+\item \textbf{Simplificar} com identidade, dominação, idempotência, absorção, terceiro excluído e não contradição.
+\item Se necessário, aplicar a \textbf{distributiva} para reorganizar a fórmula.
+\end{enumerate}
+
+O primeiro passo merece destaque: \emph{toda implicação pode ser reescrita como uma disjunção}. A demonstração a seguir justifica a lei correspondente.
+
+\subsubsection*{Demonstração Didática 2 --- A condicional como disjunção}
+
+\textbf{O que queremos provar?} Que $p\rightarrow q\Leftrightarrow\neg p\lor q$, para quaisquer fórmulas $p$ e $q$.
+
+\textbf{Qual a estratégia?} Como cada fórmula é verdadeira ou falsa, duas fórmulas são equivalentes se, e somente se, são falsas exatamente nas mesmas interpretações. Basta então descobrir em que interpretações cada lado é falso.
+
+\textbf{Fatos utilizados.} (i) $p\rightarrow q$ é falsa somente quando $p$ é verdadeira e $q$ é falsa. (ii) Uma disjunção é falsa somente quando os dois disjuntos são falsos. (iii) $\neg p$ é falsa se, e somente se, $p$ é verdadeira.
+
+\textbf{A demonstração.} Pelo fato (ii), $\neg p\lor q$ é falsa se, e somente se, $\neg p$ é falsa e $q$ é falsa. Pelo fato (iii), isso ocorre se, e somente se, $p$ é verdadeira e $q$ é falsa. Pelo fato (i), esta é exatamente a situação em que $p\rightarrow q$ é falsa. As duas fórmulas são falsas nas mesmas interpretações e, por bivalência, verdadeiras nas demais; logo, têm a mesma tabela-verdade. $\blacksquare$
+
+\textbf{Por que funciona.} A condicional só é ``violada'' quando a promessa é quebrada (antecedente verdadeiro e consequente falso). Dizer $\neg p\lor q$ é dizer: ou o antecedente não ocorre, ou o consequente ocorre.
+
+\textbf{Onde aparece na Computação.} Na conversão de fórmulas para a forma clausal usada por SAT solvers, em que a cláusula $\neg p\lor q$ representa a regra ``se $p$ então $q$'', e em linguagens de regras como Prolog e Datalog.
+
+\subsubsection*{Simplificações passo a passo}
+
+\begin{examplebox}
+\textbf{Exemplo 21.} Simplifique $\neg(\neg A)\land(A\lor\mathbf{F})$.
+\begin{align*}
+\neg(\neg A)\land(A\lor\mathbf{F})
+  &\Leftrightarrow A\land(A\lor\mathbf{F}) && \text{(dupla negação)}\\
+  &\Leftrightarrow A\land A                && \text{(identidade: } A\lor\mathbf{F}\Leftrightarrow A\text{)}\\
+  &\Leftrightarrow A                       && \text{(idempotência)}
+\end{align*}
+\textbf{Resultado:} $A$. O mesmo resultado sairia, em um passo após a dupla negação, pela lei de absorção: caminhos diferentes podem levar à mesma forma simplificada.
+\end{examplebox}
+
+\begin{examplebox}
+\textbf{Exemplo 22.} Simplifique $\neg(A\rightarrow B)\lor B$.
+\begin{align*}
+\neg(A\rightarrow B)\lor B
+  &\Leftrightarrow \neg(\neg A\lor B)\lor B        && \text{(equivalência condicional)}\\
+  &\Leftrightarrow (\neg\neg A\land\neg B)\lor B   && \text{(De Morgan)}\\
+  &\Leftrightarrow (A\land\neg B)\lor B            && \text{(dupla negação)}\\
+  &\Leftrightarrow B\lor(A\land\neg B)             && \text{(comutativa)}\\
+  &\Leftrightarrow (B\lor A)\land(B\lor\neg B)     && \text{(distributiva)}\\
+  &\Leftrightarrow (B\lor A)\land\mathbf{T}        && \text{(terceiro excluído)}\\
+  &\Leftrightarrow B\lor A                         && \text{(identidade)}\\
+  &\Leftrightarrow A\lor B                         && \text{(comutativa)}
+\end{align*}
+\textbf{Resultado:} $A\lor B$. Conferência semântica: $\neg(A\rightarrow B)$ só é verdadeira com $A=$ V e $B=$ F; somando o caso $B=$ V, a fórmula é falsa apenas quando $A=B=$ F, exatamente como $A\lor B$.
+\end{examplebox}
+
+\begin{examplebox}
+\textbf{Exemplo 23 (Exercício resolvido).} Simplifique $(\neg\neg A\lor B)\land(A\lor\mathbf{F})$.
+\begin{align*}
+(\neg\neg A\lor B)\land(A\lor\mathbf{F})
+  &\Leftrightarrow (A\lor B)\land(A\lor\mathbf{F}) && \text{(dupla negação)}\\
+  &\Leftrightarrow (A\lor B)\land A                && \text{(identidade)}\\
+  &\Leftrightarrow A\land(A\lor B)                 && \text{(comutativa)}\\
+  &\Leftrightarrow A                               && \text{(absorção)}
+\end{align*}
+\textbf{Resultado:} $A$. A última linha usa a lei de absorção, que na verdade pode ser \emph{derivada} das demais leis, como mostra a próxima demonstração.
+\end{examplebox}
+
+\subsubsection*{Demonstração Didática 3 --- A absorção deriva de outras leis}
+
+\textbf{O que queremos provar?} Que $p\lor(p\land q)\Leftrightarrow p$, sem usar tabela-verdade.
+
+\textbf{Qual a estratégia?} Reescrever o primeiro $p$ como $p\land\mathbf{T}$ para colocar $p$ em evidência com a distributiva, e então usar dominação e identidade.
+
+\textbf{Fatos utilizados.} Identidade ($p\land\mathbf{T}\Leftrightarrow p$), distributiva ($p\land(q\lor r)\Leftrightarrow(p\land q)\lor(p\land r)$), comutativa e dominação ($q\lor\mathbf{T}\Leftrightarrow\mathbf{T}$), além do Teorema 2 para substituir subfórmulas.
+
+\textbf{A demonstração.}
+\begin{align*}
+p\lor(p\land q)
+  &\Leftrightarrow (p\land\mathbf{T})\lor(p\land q) && \text{(identidade, lida da direita para a esquerda)}\\
+  &\Leftrightarrow p\land(\mathbf{T}\lor q)          && \text{(distributiva, da direita para a esquerda)}\\
+  &\Leftrightarrow p\land\mathbf{T}                  && \text{(comutativa e dominação)}\\
+  &\Leftrightarrow p                                 && \text{(identidade)} \qquad\blacksquare
+\end{align*}
+
+\textbf{Por que funciona.} Informalmente: se $p$ é verdadeira, a disjunção é verdadeira; se $p$ é falsa, $p\land q$ também é falsa e a disjunção é falsa. Em ambos os casos, o valor coincide com o de $p$.
+
+\textbf{Onde aparece na Computação.} Na remoção de condições redundantes por otimizadores de consultas (\texttt{WHERE a OR (a AND b)} equivale a \texttt{WHERE a}) e na minimização de circuitos lógicos.
+
+\begin{computationalbox}
+\textbf{Bloco Computacional 6 --- Eliminação de implicações e forma normal de negação}
+
+\textbf{Problema.} Automatizar os dois primeiros passos da estratégia de simplificação: eliminar $\rightarrow$ e $\leftrightarrow$ e empurrar as negações até as letras (\emph{forma normal de negação}, NNF). Essa é a etapa inicial do pré-processamento de fórmulas em SAT solvers.
+
+\textbf{Modelagem matemática.} As transformações são as leis condicional, bicondicional, De Morgan e dupla negação, aplicadas recursivamente à árvore sintática. Pelo Teorema 2(b), substituir uma subfórmula por outra equivalente preserva a equivalência do todo; logo, a fórmula final é equivalente à original.
+
+\textbf{Algoritmo.}
+\begin{enumerate}
+\item \texttt{eliminar\_implicacoes}: percorrer a árvore; trocar $a\rightarrow b$ por $\neg a\lor b$ e $a\leftrightarrow b$ por $(\neg a\lor b)\land(\neg b\lor a)$.
+\item \texttt{empurrar\_negacoes}: ao encontrar $\neg$ sobre $\land$ ou $\lor$, aplicar De Morgan; ao encontrar $\neg\neg$, cancelar.
+\item Compor as duas funções em \texttt{para\_nnf} e validar o resultado com \texttt{verificar\_lei} em fórmulas aleatórias.
+\end{enumerate}
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+import random
+
+def eliminar_implicacoes(f):
+    op = f[0]
+    if op == 'VAR':
+        return f
+    if op == 'NOT':
+        return ('NOT', eliminar_implicacoes(f[1]))
+    a, b = eliminar_implicacoes(f[1]), eliminar_implicacoes(f[2])
+    if op == 'IMP':
+        return ('OR', ('NOT', a), b)
+    if op == 'IFF':
+        return ('AND', ('OR', ('NOT', a), b), ('OR', ('NOT', b), a))
+    return (op, a, b)
+
+def empurrar_negacoes(f):
+    """Entrada sem IMP/IFF. Aplica De Morgan e dupla negacao."""
+    op = f[0]
+    if op == 'VAR':
+        return f
+    if op in ('AND', 'OR'):
+        return (op, empurrar_negacoes(f[1]), empurrar_negacoes(f[2]))
+    g = f[1]                                   # op == 'NOT'
+    if g[0] == 'VAR':
+        return f
+    if g[0] == 'NOT':                          # dupla negacao
+        return empurrar_negacoes(g[1])
+    dual = 'OR' if g[0] == 'AND' else 'AND'    # De Morgan
+    return (dual, empurrar_negacoes(('NOT', g[1])),
+                  empurrar_negacoes(('NOT', g[2])))
+
+def para_nnf(f):
+    return empurrar_negacoes(eliminar_implicacoes(f))
+
+def mostrar(f):
+    if f[0] == 'VAR':
+        return f[1]
+    if f[0] == 'NOT':
+        return '~' + mostrar(f[1])
+    simbolo = {'AND': '&', 'OR': '|', 'IMP': '->', 'IFF': '<->'}[f[0]]
+    return '(' + mostrar(f[1]) + ' ' + simbolo + ' ' + mostrar(f[2]) + ')'
+
+def eh_nnf(f):
+    if f[0] == 'VAR':
+        return True
+    if f[0] == 'NOT':
+        return f[1][0] == 'VAR'
+    return f[0] in ('AND', 'OR') and eh_nnf(f[1]) and eh_nnf(f[2])
+
+def formula_aleatoria(prof, nomes):
+    if prof == 0 or random.random() < 0.2:
+        return VAR(random.choice(nomes))
+    op = random.choice(['NOT', 'AND', 'OR', 'IMP', 'IFF'])
+    if op == 'NOT':
+        return NOT(formula_aleatoria(prof - 1, nomes))
+    return (op, formula_aleatoria(prof - 1, nomes),
+                formula_aleatoria(prof - 1, nomes))
+
+# Exemplo 22: ~(A -> B) | B
+A, B = VAR('A'), VAR('B')
+f = OR(NOT(IMP(A, B)), B)
+print('original          :', mostrar(f))
+print('sem implicacoes   :', mostrar(eliminar_implicacoes(f)))
+print('forma normal (NNF):', mostrar(para_nnf(f)))
+
+# validacao em 1000 formulas aleatorias
+random.seed(42)
+nomes, total, ok_eq, ok_nnf = ['a', 'b', 'c', 'd'], 1000, 0, 0
+for _ in range(total):
+    g = formula_aleatoria(4, nomes)
+    h = para_nnf(g)
+    ok_eq += verificar_lei(g, h, nomes) is None
+    ok_nnf += eh_nnf(h)
+print(total, 'formulas:', ok_eq, 'equivalentes,', ok_nnf, 'em NNF')
+\end{lstlisting}
+
+\textbf{Execução.}
+\begin{lstlisting}[style=terminaloutput]
+original          : (~(A -> B) | B)
+sem implicacoes   : (~(~A | B) | B)
+forma normal (NNF): ((A & ~B) | B)
+1000 formulas: 1000 equivalentes, 1000 em NNF
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} Para $\neg(A\rightarrow B)\lor B$, a primeira função aplica a equivalência condicional (passo 1 do Exemplo 22) e a segunda aplica De Morgan e dupla negação (passos 2 e 3), chegando a $(A\land\neg B)\lor B$, exatamente a fórmula obtida à mão. No teste aleatório, cada fórmula foi comparada com sua NNF nas $2^4=16$ interpretações, e todas as NNF obtidas têm negações apenas sobre letras.
+
+\textbf{Complexidade.} \texttt{empurrar\_negacoes} visita cada nó uma vez: $O(n)$. \texttt{eliminar\_implicacoes} também visita cada nó uma vez, mas a \emph{saída} pode crescer muito: cada $\leftrightarrow$ usa suas duas subfórmulas duas vezes, de modo que $k$ bicondicionais aninhados podem produzir tamanho $O(2^k)$.
+
+\textbf{Reflexão.} O crescimento exponencial é evitado na prática com a \emph{transformação de Tseitin}, que introduz letras auxiliares para nomear subfórmulas em vez de copiá-las. Outra melhoria é carregar a ``polaridade'' da negação como parâmetro da recursão, evitando criar tuplas intermediárias $\neg g$. Depois da NNF, ainda é preciso aplicar identidade, dominação e absorção (Passo 3 da estratégia); isso é o objeto do Projeto Integrador.
+\end{computationalbox}
+
+\subsection{Conexão com a Ciência da Computação}
+
+As leis de equivalência reaparecem em diversas disciplinas do curso:
+\begin{itemize}
+\item \textbf{Bancos de dados:} otimizadores reescrevem predicados de \texttt{WHERE} com De Morgan, absorção e distributividade para reduzir custo de avaliação e eliminar condições redundantes.
+\item \textbf{Circuitos digitais e arquitetura:} a minimização de expressões booleanas reduz o número de portas lógicas (mapas de Karnaugh e o método de Quine--McCluskey aplicam as mesmas leis de forma sistemática).
+\item \textbf{Compiladores:} simplificação de condições, eliminação de código morto (dominação, como em \texttt{x or True}) e otimização de fluxo de controle.
+\item \textbf{SAT solvers e verificação formal:} a NNF e a forma clausal são pré-requisitos de solucionadores e de verificadores de modelos.
+\item \textbf{Inteligência Artificial:} bases de conhecimento em forma clausal e mecanismos de resolução dependem de eliminar implicações e empurrar negações.
+\item \textbf{Engenharia de software:} refatoração de condicionais complexos e análise de condições em testes.
+\end{itemize}
+
+\subsection{Exercícios e Projetos}
+
+\subsubsection*{Nível 1 --- Fundamentos}
+\begin{enumerate}
+\item Construa as tabelas-verdade de $p\land(q\lor r)$ e de $(p\land q)\lor(p\land r)$ e conclua que são equivalentes.
+\item Indique a lei aplicada em cada equivalência: (a) $\neg(\neg p\lor q)\Leftrightarrow\neg\neg p\land\neg q$; (b) $p\land(p\lor q)\Leftrightarrow p$; (c) $p\rightarrow q\Leftrightarrow\neg q\rightarrow\neg p$.
+\end{enumerate}
+
+\subsubsection*{Nível 2 --- Compreensão}
+\begin{enumerate}
+\item Explique a diferença entre $\leftrightarrow$, $\Leftrightarrow$ e $\equiv$. Qual deles é conectivo lógico?
+\item Mostre, por contraexemplo, que $\neg(p\land q)\Leftrightarrow\neg p\land\neg q$ é falsa e explique por que o erro é tentador.
+\end{enumerate}
+
+\subsubsection*{Nível 3 --- Aplicação}
+\begin{enumerate}
+\item Simplifique $(p\lor q)\land(p\lor\neg q)$, justificando cada passo.
+\item Simplifique $\neg(p\lor\neg q)\lor(p\land q)$, justificando cada passo.
+\end{enumerate}
+
+\subsubsection*{Nível 4 --- Desafio}
+\begin{challengebox}
+\begin{enumerate}
+\item Mostre que $\{\neg,\land\}$ é suficiente para expressar os demais conectivos: reescreva $p\lor q$, $p\rightarrow q$ e $p\leftrightarrow q$ usando apenas $\neg$ e $\land$.
+\item Deduza a lei $p\land(p\lor q)\Leftrightarrow p$ a partir das demais leis, sem tabela-verdade (a dual da Demonstração Didática 3).
+\end{enumerate}
+\end{challengebox}
+
+\subsubsection*{Nível 5 --- Programação}
+\begin{enumerate}
+\item Modifique \texttt{verificar\_lei} para devolver \emph{todos} os contraexemplos e use-a para listar as interpretações que refutam $p\rightarrow q\Leftrightarrow q\rightarrow p$.
+\item Implemente \texttt{tamanho(f)} (número de nós) e compare \texttt{tamanho(f)} com \texttt{tamanho(para\_nnf(f))} em 1000 fórmulas aleatórias.
+\end{enumerate}
+
+\subsubsection*{Nível 6 --- Experimentos computacionais}
+\begin{enumerate}
+\item Considere a cadeia $x_1\leftrightarrow(x_2\leftrightarrow(\cdots\leftrightarrow x_n))$. Meça o tamanho da fórmula após \texttt{eliminar\_implicacoes} para $n=1,\ldots,10$, formule uma conjectura sobre o crescimento e proponha uma forma de evitá-lo.
+\item Gere 10\,000 fórmulas aleatórias sobre $p$ e $q$, calcule o vetor de valores lógicos de cada uma nas quatro interpretações e conte quantos vetores distintos aparecem. Formule uma conjectura sobre o valor máximo e explique-o.
+\end{enumerate}
+
+\subsubsection*{Projeto Integrador --- Simplificador algébrico de fórmulas}
+\begin{challengebox}
+\textbf{Objetivo.} Construir um programa que simplifica fórmulas proposicionais aplicando as leis das Tabelas 11 e 12 e que \emph{justifica} cada passo.
+
+\textbf{Requisitos.}
+\begin{enumerate}
+\item Reutilizar a representação em tuplas e estender \texttt{avaliar\_formula} com um nó de constante (\texttt{'CONST'}) para $\mathbf{T}$ e $\mathbf{F}$.
+\item Implementar regras de reescrita: dupla negação, De Morgan, condicional, bicondicional, identidade, dominação, idempotência, absorção, terceiro excluído e não contradição, aplicadas até que nenhuma delas se aplique (ponto fixo).
+\item Registrar, para cada passo, o nome da lei e a fórmula resultante (trilha de auditoria).
+\item Validar \emph{cada} passo com \texttt{verificar\_lei} contra a fórmula original, de modo a detectar regras mal implementadas.
+\item Medir a redução média de tamanho em 1000 fórmulas aleatórias.
+\end{enumerate}
+
+\textbf{Entregáveis.} Código comentado; relatório com três simplificações completas (com trilha); discussão de duas fórmulas que o programa não consegue simplificar e do motivo (a forma simplificada não é única); extensão opcional: incluir a distributiva para chegar à forma normal conjuntiva.
+\end{challengebox}
+
+%%% ============================================================
+%%% IMPLICAÇÃO LÓGICA E REGRAS DE INFERÊNCIA
+%%% ============================================================
+\section{Implicação Lógica e Regras de Inferência}
+\label{sec:implicacao-inferencia}
+
+\subsection{Situação-problema: a pré-condição está garantida?}
+
+Uma função \texttt{f(x, y)} tem como pré-condição $x>0$: se for chamada com $x\le 0$, seu comportamento é indefinido. Dois chamadores protegem a chamada com guardas diferentes:
+
+\begin{lstlisting}[language=Python]
+# Chamador 1
+if x > 0 and y > 0:
+    f(x, y)
+
+# Chamador 2
+if x > 0 or y > 0:
+    f(x, y)
+\end{lstlisting}
+
+Um analisador estático precisa decidir em qual dos casos a pré-condição está \emph{garantida}. Intuitivamente, a guarda do Chamador~1 basta e a do Chamador~2 não; mas uma ferramenta não pode depender de intuição. Ela precisa de (i) uma definição precisa de ``a garantia decorre da guarda'' e (ii) um modo de produzir uma \emph{justificativa verificável}, passo a passo. A primeira noção é a \textbf{implicação lógica}; a segunda é a \textbf{prova}.
+
+\subsection{Implicação lógica}
+
+\begin{definitionbox}
+\textbf{Definição 5 (Implicação lógica).} Sejam $\varphi_1$ e $\varphi_2$ fórmulas proposicionais. Dizemos que $\varphi_1$ \emph{implica logicamente} $\varphi_2$, e escrevemos
+\[
+\varphi_1\models\varphi_2,
+\]
+quando, em \textbf{toda interpretação} em que $\varphi_1$ é verdadeira, $\varphi_2$ também é verdadeira. Equivalentemente,
+\[
+\varphi_1\models\varphi_2
+\Longleftrightarrow
+(\varphi_1\rightarrow\varphi_2)\text{ é uma tautologia.}
+\]
+Escrevemos $\varphi_1\not\models\varphi_2$ quando existe ao menos uma interpretação com $\varphi_1$ verdadeira e $\varphi_2$ falsa; tal interpretação é um \emph{contraexemplo}.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} $\varphi_1\models\varphi_2$ significa que $\varphi_1$ é uma condição que \emph{garante} $\varphi_2$: nunca ocorre o caso $\varphi_1=$ V e $\varphi_2=$ F. Em termos de conjuntos-verdade (Exemplo 19), $\varphi_1\models\varphi_2$ equivale a $\mathcal{V}(\varphi_1)\subseteq\mathcal{V}(\varphi_2)$. Verificar uma implicação é procurar um contraexemplo: um único caso refuta; para provar, é preciso examinar todos. Do ponto de vista de SAT solvers, $\varphi_1\models\varphi_2$ se, e somente se, $\varphi_1\land\neg\varphi_2$ é insatisfatível. Alguns textos escrevem $\varphi_1\Rightarrow\varphi_2$ para a implicação lógica.
+
+\begin{definitionbox}
+\textbf{Teorema 3 (Equivalência e implicação).} Para quaisquer fórmulas $\alpha$ e $\beta$,
+\[
+\alpha\Leftrightarrow\beta
+\quad\Longleftrightarrow\quad
+\alpha\models\beta\ \text{ e }\ \beta\models\alpha.
+\]
+\end{definitionbox}
+
+\subsubsection*{Demonstração Didática 4 --- Equivalência é implicação nos dois sentidos}
+
+\textbf{O que queremos provar?} Que $\alpha$ e $\beta$ são equivalentes se, e somente se, cada uma implica a outra.
+
+\textbf{Qual a estratégia?} Traduzir as três noções (equivalência, implicação nos dois sentidos) para ``ser tautologia'' e usar a lei do bicondicional.
+
+\textbf{Fatos utilizados.} (i) Definição 4: $\alpha\Leftrightarrow\beta$ se, e somente se, $\alpha\leftrightarrow\beta$ é tautologia. (ii) Definição 5: $\alpha\models\beta$ se, e somente se, $\alpha\rightarrow\beta$ é tautologia. (iii) Bicondicional (Tabela 12): $\alpha\leftrightarrow\beta\Leftrightarrow(\alpha\rightarrow\beta)\land(\beta\rightarrow\alpha)$. (iv) Uma conjunção é verdadeira em uma interpretação se, e somente se, seus dois fatores são.
+
+\textbf{A demonstração.} $\alpha\Leftrightarrow\beta$ vale se, e somente se, $\alpha\leftrightarrow\beta$ é tautologia (i). Por (iii), fórmulas equivalentes têm a mesma classificação; logo, isso vale se, e somente se, $(\alpha\rightarrow\beta)\land(\beta\rightarrow\alpha)$ é tautologia. Por (iv), isso ocorre se, e somente se, $\alpha\rightarrow\beta$ e $\beta\rightarrow\alpha$ são ambas tautologias, ou seja, por (ii), se, e somente se, $\alpha\models\beta$ e $\beta\models\alpha$. $\blacksquare$
+
+\textbf{Por que funciona.} Em termos de conjuntos-verdade, $\mathcal{V}(\alpha)=\mathcal{V}(\beta)$ se, e somente se, $\mathcal{V}(\alpha)\subseteq\mathcal{V}(\beta)$ e $\mathcal{V}(\beta)\subseteq\mathcal{V}(\alpha)$. Já a implicação isolada é uma inclusão só de um lado, por isso \emph{nem toda implicação é uma equivalência} (Exemplo 25).
+
+\textbf{Onde aparece na Computação.} Na verificação de refinamento em métodos formais e na verificação de equivalência de circuitos: mostrar que duas especificações são equivalentes equivale a provar as duas implicações, isto é, a resolver duas consultas de insatisfatibilidade.
+
+\begin{examplebox}
+\textbf{Equivalência $\times$ Implicação.}
+\begin{itemize}
+\item \textbf{Equivalência} ($p\Leftrightarrow q$): $p\leftrightarrow q$ é tautologia; as duas fórmulas têm exatamente o mesmo valor lógico e podem ser trocadas nos \emph{dois} sentidos.
+\item \textbf{Implicação} ($p\models q$): $p\rightarrow q$ é tautologia; sempre que $p$ é verdadeira, $q$ também é, mas o contrário pode falhar. Vale em \emph{uma} direção.
+\end{itemize}
+Toda equivalência produz duas implicações; nem toda implicação produz uma equivalência.
+\end{examplebox}
+
+\subsubsection*{Nível 1 --- Exemplos matemáticos}
+
+\begin{examplebox}
+\textbf{Exemplo 24.} Verifique que $(p\land q)\models p$. Basta mostrar que $(p\land q)\rightarrow p$ é uma tautologia.
+
+\begin{center}
+\small
+\textbf{Tabela 16} --- Verificação de $(p\land q)\models p$\par\smallskip
+\begin{tabular}{|c|c|c|c|}
+\hline
+$p$ & $q$ & $p\land q$ & $(p\land q)\rightarrow p$\\ \hline
+V & V & V & V\\
+V & F & F & V\\
+F & V & F & V\\
+F & F & F & V\\ \hline
+\end{tabular}
+\end{center}
+
+A condicional é verdadeira em todas as linhas; logo, $(p\land q)\models p$. Em particular, nas linhas em que $p\land q$ é verdadeira (apenas a primeira), $p$ também é.
+\end{examplebox}
+
+\begin{examplebox}
+\textbf{Exemplo 25 (Implicação sem equivalência).} Mostramos que $p\models p\lor q$, mas $p\lor q\not\models p$.
+
+\begin{center}
+\small
+\textbf{Tabela 17} --- $p\models p\lor q$ e $p\lor q\not\models p$\par\smallskip
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $p\lor q$ & $p\rightarrow(p\lor q)$ & $(p\lor q)\rightarrow p$\\ \hline
+V & V & V & V & V\\
+V & F & V & V & V\\
+F & V & V & V & F\\
+F & F & F & V & V\\ \hline
+\end{tabular}
+\end{center}
+
+A coluna de $p\rightarrow(p\lor q)$ é toda V: $p\models p\lor q$. A de $(p\lor q)\rightarrow p$ tem F na linha $p=$ F, $q=$ V, que é um contraexemplo; portanto $p\lor q\not\models p$ e as duas fórmulas \emph{não} são equivalentes.
+\end{examplebox}
+
+\subsubsection*{Nível 2 --- Exemplo visual}
+
+\begin{examplebox}
+\textbf{Exemplo 26 (Implicação como inclusão de conjuntos-verdade).} O universo de $(p,q)$ tem quatro interpretações. O conjunto $\mathcal{V}(p)$ contém as interpretações em que $p$ é V, e $\mathcal{V}(p\land q)$, apenas aquelas em que ambas são V.
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={font=\small}]
+  \draw[rounded corners] (-4.3,-2.3) rectangle (4.3,2.3);
+  \node at (0,2.0) {Universo: as quatro interpretações de $(p,q)$};
+  % V(p) = {(V,V), (V,F)}
+  \draw[thick, fill=blue!12] (-2.3,0) ellipse (1.5 and 1.7);
+  % V(p and q) = {(V,V)}
+  \node[draw, ellipse, thick, fill=orange!30, inner sep=3pt] (vv) at (-2.3,0.75) {(V,V)};
+  \node (vf) at (-2.3,-0.75) {(V,F)};
+  % interpretacoes fora de V(p)
+  \node at (3.3,0.75) {(F,V)};
+  \node at (3.3,-0.75) {(F,F)};
+  % rotulos
+  \node[anchor=west] at (0.2,0.75) {$\mathcal{V}(p\land q)$};
+  \draw[->] (0.15,0.75) -- (vv.east);
+  \node[anchor=west] at (0.2,-0.9) {$\mathcal{V}(p)$};
+  \draw[->] (0.15,-0.9) -- (-1.03,-0.9);
+\end{tikzpicture}
+\end{center}
+
+\emph{Legenda:} a região laranja está contida na azul, isto é, $\mathcal{V}(p\land q)\subseteq\mathcal{V}(p)$; logo, $(p\land q)\models p$. A inclusão inversa falha: a interpretação (V,F) pertence a $\mathcal{V}(p)$, mas não a $\mathcal{V}(p\land q)$; portanto $p\not\models p\land q$, e o par $(V,F)$ é o contraexemplo.
+\end{examplebox}
+
+\subsubsection*{Nível 3 --- Exemplo computacional}
+
+\begin{computationalbox}
+\textbf{Bloco Computacional 7 --- Verificador de implicação lógica}
+
+\textbf{Problema.} Decidir se $\varphi_1\models\varphi_2$ e, em caso negativo, exibir um contraexemplo; usar a função para testar regras de inferência e um raciocínio inválido comum.
+
+\textbf{Modelagem matemática.} Pela Definição 5, $\varphi_1\not\models\varphi_2$ se, e somente se, existe interpretação com $\varphi_1=$ V e $\varphi_2=$ F. A busca por essa interpretação é uma busca exaustiva entre as $2^n$ atribuições. Reutilizamos \texttt{avaliar\_formula} e os construtores do Bloco Computacional 5.
+
+\textbf{Algoritmo.}
+\begin{enumerate}
+\item Enumerar todas as atribuições de valores às $n$ letras.
+\item Se alguma atribuição torna a premissa verdadeira e a conclusão falsa, devolver \texttt{(False, contraexemplo)}.
+\item Caso nenhuma o faça, devolver \texttt{(True, None)}.
+\end{enumerate}
+
+\textbf{Implementação.}
+\begin{lstlisting}[language=Python]
+def implica(premissa, conclusao, variaveis):
+    """(True, None) se premissa |= conclusao; senao (False, contraexemplo)."""
+    for bits in product([True, False], repeat=len(variaveis)):
+        valores = dict(zip(variaveis, bits))
+        if avaliar_formula(premissa, valores) and not avaliar_formula(conclusao, valores):
+            return False, valores
+    return True, None
+
+def equivalentes(f1, f2, variaveis):
+    """Teorema 3: equivalencia = implicacao nos dois sentidos."""
+    return implica(f1, f2, variaveis)[0] and implica(f2, f1, variaveis)[0]
+
+def relatar(nome, premissa, conclusao, variaveis):
+    ok, contra = implica(premissa, conclusao, variaveis)
+    print(f'{nome:<26}', 'valida' if ok else 'INVALIDA', contra or '')
+
+p, q = VAR('p'), VAR('q')
+vs = ['p', 'q']
+relatar('(p & q) |= p',             AND(p, q),             p,         vs)
+relatar('p |= (p & q)',             p,                     AND(p, q), vs)
+relatar('Modus Ponens',             AND(p, IMP(p, q)),     q,         vs)
+relatar('Silogismo Disjuntivo',     AND(OR(p, q), NOT(p)), q,         vs)
+relatar('Afirmacao do consequente', AND(q, IMP(p, q)),     p,         vs)
+
+print('p->q equivale a ~p|q ?', equivalentes(IMP(p, q), OR(NOT(p), q), vs))
+print('p equivale a p|q ?    ', equivalentes(p, OR(p, q), vs))
+\end{lstlisting}
+
+\textbf{Execução.}
+\begin{lstlisting}[style=terminaloutput]
+(p & q) |= p               valida 
+p |= (p & q)               INVALIDA {'p': True, 'q': False}
+Modus Ponens               valida 
+Silogismo Disjuntivo       valida 
+Afirmacao do consequente   INVALIDA {'p': False, 'q': True}
+p->q equivale a ~p|q ? True
+p equivale a p|q ?     False
+\end{lstlisting}
+
+\textbf{Análise de funcionamento.} O programa confirma o Exemplo 24 e refuta a inclusão inversa com o contraexemplo $p=$ V, $q=$ F (Exemplo 26). As regras Modus Ponens e Silogismo Disjuntivo, vistas adiante, são válidas. Já a ``afirmação do consequente'' ($q$ e $p\rightarrow q$, logo $p$) é inválida: com $p=$ F e $q=$ V, as premissas são verdadeiras e a conclusão é falsa. As duas últimas linhas ilustram o Teorema 3.
+
+\textbf{Complexidade.} $O(2^n\cdot m)$ no pior caso, com $n$ letras e fórmulas de tamanho $m$; a saída antecipada no primeiro contraexemplo torna o caso inválido tipicamente mais rápido que o válido.
+
+\textbf{Reflexão.} Para muitas letras, o teste passa a ser feito por SAT solvers, verificando a insatisfatibilidade de $\varphi_1\land\neg\varphi_2$. Também é possível usar vetores de bits para avaliar as $2^n$ interpretações em paralelo (ver Bloco Computacional 5). Uma variação útil aceita uma \emph{lista} de premissas em vez de uma única fórmula (Exercício de programação 1).
+\end{computationalbox}
+
+\subsubsection*{Nível 4 --- Aplicação em Ciência da Computação}
+
+\begin{examplebox}
+% NOTA DO AUTOR: o material bruto trazia "psi implica phi" para a guarda fraca; o
+% correto (e coerente com a justificativa do proprio slide) e "psi NAO implica phi".
+\textbf{Exemplo 27 (Verificação de pré-condições em análise estática).}
+
+\textbf{Contexto.} São os dois chamadores da situação-problema; a pré-condição de \texttt{f} é $x>0$.
+
+\textbf{Modelagem.} Sejam $A$: ``$x>0$'' e $B$: ``$y>0$'', tratadas como letras proposicionais independentes. A pré-condição é $A$; a guarda do Chamador~1 é $A\land B$ e a do Chamador~2 é $A\lor B$. A pré-condição está garantida quando a guarda a implica logicamente.
+
+\textbf{Verificação.}
+\begin{itemize}
+\item Chamador 1: $(A\land B)\models A$. Basta aplicar o Exemplo 24 com $p:=A$ e $q:=B$ (Teorema 2(a)): sempre que $x$ e $y$ são positivos, $x$ é positivo.
+\item Chamador 2: $(A\lor B)\not\models A$. Contraexemplo: $A=$ F, $B=$ V (isto é, $x\le 0$ e $y>0$): a guarda é verdadeira, mas a pré-condição é violada.
+\item Sentido inverso: $A\not\models(A\land B)$, pois $x>0$ não garante $y>0$ (contraexemplo $A=$ V, $B=$ F).
+\end{itemize}
+\begin{lstlisting}[language=Python]
+A, B = VAR('A'), VAR('B')
+print('guarda 1:', implica(AND(A, B), A, ['A', 'B']))
+print('guarda 2:', implica(OR(A, B), A, ['A', 'B']))
+\end{lstlisting}
+\begin{lstlisting}[style=terminaloutput]
+guarda 1: (True, None)
+guarda 2: (False, {'A': False, 'B': True})
+\end{lstlisting}
+
+\textbf{Conclusão.} Somente o Chamador~1 é seguro. O contraexemplo devolvido é justamente o caso de teste que revelaria o defeito do Chamador~2.
+
+\textbf{Limite do modelo.} Ao tratar $A$ e $B$ como letras independentes, a lógica proposicional ignora a aritmética: ela não vê que $x>5\models x>0$. Provar implicações desse tipo exige lógicas mais expressivas e ferramentas como solucionadores SMT.
+\end{examplebox}
+
+\subsection{Provas e regras de inferência}
+
+\subsubsection*{O que é uma prova?}
+
+\begin{definitionbox}
+\textbf{Definição 6 (Prova).} Uma \emph{prova} de $\psi$ a partir de um conjunto $\Gamma$ de premissas é uma sequência finita de fórmulas $\phi_1,\phi_2,\ldots,\phi_n$ tal que $\phi_n=\psi$ e, para cada $i$, a fórmula $\phi_i$ é uma premissa de $\Gamma$ ou foi obtida por uma regra de inferência aplicada a linhas anteriores. Escrevemos $\Gamma\vdash\psi$.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Uma prova é um \emph{certificado}: cada linha é conferida localmente (é premissa? qual regra a produziu, e a partir de quais linhas?), sem enumerar interpretações. É exatamente isso que fazem assistentes de prova como Coq, Lean e Isabelle.
+
+\begin{center}
+\begin{tikzpicture}[every node/.style={draw, rounded corners, minimum height=0.9cm, align=center, font=\small}]
+  \node (a) at (0,0) {Premissas\\$\phi_1,\ldots,\phi_k$};
+  \node (b) at (4.6,0) {Regras de\\inferência};
+  \node (c) at (8.6,0) {Conclusão\\$\psi$};
+  \draw[->, thick] (a) -- (b);
+  \draw[->, thick] (b) -- (c);
+\end{tikzpicture}
+\end{center}
+
+\begin{examplebox}
+\textbf{Exemplo 28.} Provar $q$ a partir das premissas $p$ e $p\rightarrow q$.
+\[
+\begin{array}{rll}
+(1) & p & \text{Premissa}\\
+(2) & p\rightarrow q & \text{Premissa}\\
+(3) & q & \text{Modus Ponens (1), (2)}
+\end{array}
+\]
+Cada linha possui uma justificativa, o que permite a verificação mecânica da prova.
+\end{examplebox}
+
+\begin{definitionbox}
+\textbf{Definição 7 (Regra de inferência).} Uma \emph{regra de inferência} é um esquema
+\[
+\dfrac{\varphi_1,\ \varphi_2,\ \ldots,\ \varphi_k}{\psi}
+\]
+que autoriza escrever $\psi$ em uma prova sempre que $\varphi_1,\ldots,\varphi_k$ já ocorrem em linhas anteriores. A regra é \emph{válida} quando $(\varphi_1\land\cdots\land\varphi_k)\models\psi$, isto é, quando $\varphi_1\land\cdots\land\varphi_k\rightarrow\psi$ é uma tautologia.
+\end{definitionbox}
+
+\subsubsection*{Equivalências $\times$ regras de inferência}
+
+Uma equivalência $A\Leftrightarrow B$ pode ser usada nos dois sentidos: permite passar de $A$ para $B$ e de $B$ para $A$. Uma regra de inferência tem \emph{direção}: leva das premissas à conclusão, e o caminho inverso, em geral, não é permitido. Equivalências são reversíveis; inferências, não.
+
+\begin{warningbox}
+\textbf{Falácia da afirmação do consequente.} Da regra $\dfrac{p,\ p\rightarrow q}{q}$ não se pode concluir que de $q$ e $p\rightarrow q$ decorre $p$. O contraexemplo $p=$ F, $q=$ V torna as premissas verdadeiras e a conclusão falsa (confirmado no Bloco Computacional 7). Em código: saber que ``o servidor respondeu'' não implica que ``o usuário enviou a requisição'', pois outra causa pode ter produzido a resposta.
+\end{warningbox}
+
+\subsubsection*{Regra 1 --- Modus Ponens}
+
+\begin{definitionbox}
+\textbf{Modus Ponens.}
+\[
+\dfrac{p,\qquad p\rightarrow q}{q}
+\]
+\begin{itemize}
+\item Sabemos que $p$ é verdadeiro;
+\item sabemos que sempre que $p$ ocorre, $q$ também ocorre;
+\item logo, necessariamente $q$ é verdadeiro.
+\end{itemize}
+\end{definitionbox}
+
+Para verificar sua validade (Definição 7), mostramos que $(p\land(p\rightarrow q))\rightarrow q$ é tautologia:
+
+\begin{center}
+\small
+\textbf{Tabela 18} --- Validade do Modus Ponens\par\smallskip
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $p\rightarrow q$ & $p\land(p\rightarrow q)$ & $(p\land(p\rightarrow q))\rightarrow q$\\ \hline
+V & V & V & V & V\\
+V & F & F & F & V\\
+F & V & V & F & V\\
+F & F & V & F & V\\ \hline
+\end{tabular}
+\end{center}
+
+As duas premissas são simultaneamente verdadeiras apenas na primeira linha, e nela $q=$ V. Portanto, $(p\land(p\rightarrow q))\models q$.
+
+\begin{examplebox}
+\textbf{Exemplo 29 (Modus Ponens em um \emph{pipeline} de integração contínua).} Sejam $b$: ``o \emph{build} passou'', $t$: ``os testes foram executados'' e $d$: ``o \emph{deploy} está liberado''. Sabendo que $b$, $b\rightarrow t$ e $t\rightarrow d$, prova-se $d$ aplicando Modus Ponens duas vezes:
+\[
+\begin{array}{rll}
+(1) & b & \text{Premissa}\\
+(2) & b\rightarrow t & \text{Premissa}\\
+(3) & t\rightarrow d & \text{Premissa}\\
+(4) & t & \text{Modus Ponens (1), (2)}\\
+(5) & d & \text{Modus Ponens (4), (3)}
+\end{array}
+\]
+Sistemas especialistas e mecanismos de regras funcionam assim: aplicam Modus Ponens repetidamente até esgotar as conclusões novas.
+\end{examplebox}
+
+\subsubsection*{Regra 2 --- Silogismo Disjuntivo (Modus Tollendo Ponens)}
+
+\begin{definitionbox}
+\textbf{Silogismo Disjuntivo.}
+\[
+\dfrac{p\lor q,\qquad\neg p}{q}
+\]
+Se sabemos que uma das duas afirmações é verdadeira e mostramos que uma delas é falsa, a única possibilidade restante é que a outra seja verdadeira.
+\end{definitionbox}
+
+\begin{center}
+\small
+\textbf{Tabela 19} --- Validade do Silogismo Disjuntivo\par\smallskip
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+$p$ & $q$ & $p\lor q$ & $\neg p$ & $(p\lor q)\land\neg p$ & $((p\lor q)\land\neg p)\rightarrow q$\\ \hline
+V & V & V & F & F & V\\
+V & F & V & F & F & V\\
+F & V & V & V & V & V\\
+F & F & F & V & F & V\\ \hline
+\end{tabular}
+\end{center}
+
+As premissas $p\lor q$ e $\neg p$ só são simultaneamente verdadeiras na terceira linha; nessa linha, $q=$ V. Logo, a regra é válida.
+
+\begin{examplebox}
+\textbf{Exemplo 30 (Diagnóstico de falha de login).} Sabe-se que ``o servidor está offline \emph{ou} a senha está incorreta'' e que ``o servidor \emph{não} está offline''. Com $s$: servidor offline e $c$: senha incorreta,
+\[
+\dfrac{s\lor c,\qquad\neg s}{c}
+\]
+Conclui-se que a senha está incorreta.
+\end{examplebox}
+
+\subsubsection*{Demonstração Didática 5 --- Validade do Silogismo Disjuntivo por álgebra}
+
+\textbf{O que queremos provar?} Que $((p\lor q)\land\neg p)\rightarrow q$ é uma tautologia, isto é, $(p\lor q)\land\neg p\models q$.
+
+\textbf{Qual a estratégia?} Em vez de tabela-verdade, transformar a fórmula com as leis das Tabelas 11 e 12 até obter $\mathbf{T}$. Esta demonstração usa, portanto, a álgebra da seção anterior para justificar uma regra de inferência.
+
+\textbf{Fatos utilizados.} Equivalência condicional, De Morgan, dupla negação, comutativa, associativa, distributiva, terceiro excluído, identidade e dominação, juntamente com o Teorema 2.
+
+\textbf{A demonstração.}
+\begin{align*}
+((p\lor q)\land\neg p)\rightarrow q
+  &\Leftrightarrow \neg\big((p\lor q)\land\neg p\big)\lor q              && \text{(equivalência condicional)}\\
+  &\Leftrightarrow \big(\neg(p\lor q)\lor\neg\neg p\big)\lor q           && \text{(De Morgan)}\\
+  &\Leftrightarrow \big((\neg p\land\neg q)\lor p\big)\lor q             && \text{(De Morgan e dupla negação)}\\
+  &\Leftrightarrow \big(p\lor(\neg p\land\neg q)\big)\lor q              && \text{(comutativa)}\\
+  &\Leftrightarrow \big((p\lor\neg p)\land(p\lor\neg q)\big)\lor q       && \text{(distributiva)}\\
+  &\Leftrightarrow \big(\mathbf{T}\land(p\lor\neg q)\big)\lor q          && \text{(terceiro excluído)}\\
+  &\Leftrightarrow (p\lor\neg q)\lor q                                   && \text{(identidade)}\\
+  &\Leftrightarrow p\lor(\neg q\lor q)                                   && \text{(associativa)}\\
+  &\Leftrightarrow p\lor\mathbf{T}                                       && \text{(terceiro excluído)}\\
+  &\Leftrightarrow \mathbf{T}                                            && \text{(dominação)} \qquad\blacksquare
+\end{align*}
+
+\textbf{Por que funciona.} A fórmula é equivalente a $\mathbf{T}$, isto é, verdadeira em toda interpretação; pela Definição 5, isso é exatamente $(p\lor q)\land\neg p\models q$.
+
+\textbf{Onde aparece na Computação.} Em provadores automáticos, que validam regras de inferência por reescrita, e em otimizadores, que usam o mesmo raciocínio para eliminar ramos impossíveis (se $p$ é falso e $p\lor q$ é verdadeiro, então $q$ vale).
+
+\begin{examplebox}
+\textbf{Exemplo 31 (Prova com as duas regras).} Provar $n$ a partir de $s\lor c$, $\neg s$ e $c\rightarrow n$, onde $n$: ``o sistema exibe \emph{acesso negado}''.
+\[
+\begin{array}{rll}
+(1) & s\lor c & \text{Premissa}\\
+(2) & \neg s & \text{Premissa}\\
+(3) & c\rightarrow n & \text{Premissa}\\
+(4) & c & \text{Silogismo Disjuntivo (1), (2)}\\
+(5) & n & \text{Modus Ponens (4), (3)}
+\end{array}
+\]
+\end{examplebox}
+
+\subsection{Conexão com a Ciência da Computação}
+
+\begin{itemize}
+\item \textbf{Verificação formal e assistentes de prova} (Coq, Lean, Isabelle): o núcleo do sistema confere, linha a linha, se cada passo é premissa ou aplicação válida de uma regra de inferência.
+\item \textbf{Análise estática e compiladores:} verificação de pré-condições e asserções, propagação de fatos após testes condicionais e estreitamento de tipos.
+\item \textbf{Inteligência Artificial simbólica e sistemas especialistas:} encadeamento de regras por Modus Ponens; linguagens como Prolog e Datalog.
+\item \textbf{Bancos de dados:} bancos dedutivos e inferência de dependências e restrições de integridade.
+\item \textbf{Segurança e redes:} verificação de que uma política de acesso ou regra de firewall implica outra, feita por SAT/SMT.
+\item \textbf{SAT/SMT:} $\varphi_1\models\varphi_2$ reduz-se à insatisfatibilidade de $\varphi_1\land\neg\varphi_2$.
+\end{itemize}
+
+% O Projeto Integrador deste bloco tematico (inferencia) sera inserido ao final da
+% ultima secao do bloco, apos as demais regras de inferencia.
+
+\subsection{Exercícios}
+
+\subsubsection*{Nível 1 --- Fundamentos}
+\begin{enumerate}
+\item Verifique, por tabela-verdade, que $(p\land q)\models(p\lor q)$.
+\item Determine se $(p\rightarrow q)\land\neg q\models\neg p$ e justifique.
+\end{enumerate}
+
+\subsubsection*{Nível 2 --- Compreensão}
+\begin{enumerate}
+\item Explique por que $\varphi\models\psi$ vale para qualquer $\psi$ quando $\varphi$ é uma contradição, e por que vale para qualquer $\varphi$ quando $\psi$ é uma tautologia.
+\item Explique a diferença entre $\Leftrightarrow$ e $\models$ e por que o raciocínio ``$p\rightarrow q$ e $q$, logo $p$'' é inválido.
+\end{enumerate}
+
+\subsubsection*{Nível 3 --- Aplicação}
+\begin{enumerate}
+\item Prove $d$ a partir das premissas $a\lor b$, $\neg a$, $b\rightarrow c$ e $c\rightarrow d$, justificando cada linha.
+\item Dadas as regras $t\rightarrow u$, $u\rightarrow v$ e o fato $t$, derive $v$ com justificativas.
+\end{enumerate}
+
+\subsubsection*{Nível 4 --- Desafio}
+\begin{challengebox}
+\begin{enumerate}
+\item Prove que, se $\varphi_1\models\varphi_2$ e $\varphi_2\models\varphi_3$, então $\varphi_1\models\varphi_3$ (transitividade).
+\item Prove que, se $\varphi\models\psi$ e $\varphi$ é tautologia, então $\psi$ é tautologia.
+\end{enumerate}
+\end{challengebox}
+
+\subsubsection*{Nível 5 --- Programação}
+\begin{enumerate}
+\item Implemente \texttt{implica\_todas(premissas, conclusao, variaveis)}, que aceita uma \emph{lista} de premissas.
+\item Implemente \texttt{verificar\_prova(linhas)}, em que cada linha é \texttt{(formula, justificativa)} com justificativa \texttt{'P'}, \texttt{('MP', i, j)} ou \texttt{('SD', i, j)}, e que devolve \texttt{True} se todas as linhas forem legítimas.
+\end{enumerate}
+
+\subsubsection*{Nível 6 --- Experimentos computacionais}
+\begin{enumerate}
+\item Para $n=1,2,3$, conte os pares $(f,g)$ de funções booleanas de $n$ variáveis com $f\models g$ (use as tabelas-verdade como vetores). Compare com o número de funções e formule uma conjectura para a contagem em função de $n$.
+\item Teste com \texttt{implica} se o Silogismo Disjuntivo continua válido ao trocar $\neg p$ por $\neg q$, isto é, se $(p\lor q)\land\neg q\models p$. Formule e justifique uma conjectura.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SEÇÃO: SATISFAZIBILIDADE E FORMAS NORMAIS
+% (Fecha o bloco de Lógica Proposicional)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Satisfazibilidade e Formas Normais}
+
+Até aqui, perguntamos se duas fórmulas dizem a mesma coisa (equivalência lógica) ou se uma fórmula é sempre verdadeira (tautologia). Existe, porém, uma pergunta mais modesta e, computacionalmente, muito mais central: \emph{existe alguma maneira de tornar esta fórmula verdadeira?} Um sistema de agendamento de horários, por exemplo, traduz cada restrição --- ``a disciplina $A$ não pode coincidir com $B$'', ``o professor $X$ só leciona pela manhã'' --- em uma fórmula proposicional. Encontrar uma grade de horários válida é, literalmente, encontrar uma atribuição de valores que torne essa enorme conjunção de restrições verdadeira. Esse problema tem nome: \textbf{satisfazibilidade}, e é um dos mais estudados em toda a Ciência da Computação.
+
+\subsection{Satisfazibilidade}
+
+\begin{definitionbox}{Definição 8: Fórmula Satisfazível}
+Uma fórmula proposicional $\phi$, construída a partir das variáveis $p_1,\dots,p_n$, é \textbf{satisfazível} se existe pelo menos uma atribuição de valores lógicos a $p_1,\dots,p_n$ que torna $\phi$ verdadeira. Se nenhuma atribuição a torna verdadeira, $\phi$ é dita \textbf{insatisfazível} (ou \textbf{contraditória}).
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Satisfazibilidade é uma pergunta de \emph{existência}: basta uma linha da tabela-verdade dar $V$. Isso a diferencia da tautologia, que exige que \emph{todas} as linhas deem $V$. Uma fórmula é insatisfazível exatamente quando sua negação é uma tautologia --- ambas as noções são duas faces da mesma moeda.
+
+\begin{definitionbox}{Definição 9: Equivalência por Satisfazibilidade}
+Duas fórmulas $\phi$ e $\psi$ são \textbf{satisfazibilidade-equivalentes} quando ambas são satisfazíveis ou ambas são insatisfazíveis --- mesmo que suas tabelas-verdade sejam diferentes em outros aspectos.
+\end{definitionbox}
+
+\begin{warningbox}{Não confunda com equivalência lógica}
+$p$ e $p\lor q$ \textbf{não} são logicamente equivalentes: suas tabelas-verdade diferem (quando $p=F$ e $q=V$, a primeira vale $F$ e a segunda vale $V$). No entanto, ambas são satisfazíveis (basta $p=V$), logo são satisfazibilidade-equivalentes. Equivalência lógica é uma exigência muito mais forte --- linha a linha idênticas --- do que apenas ``ambas satisfazíveis''.
+\end{warningbox}
+
+\begin{examplebox}{Exemplo 32 (Nível Matemático): Testando Satisfazibilidade à Mão}
+Considere $\phi = (p\lor q)\land(\neg p\lor r)$. Testamos $p=V$: a segunda cláusula exige $r=V$ (pois $\neg p=F$); com $r=V$, ambas as cláusulas valem $V$ independentemente de $q$. Logo $p{=}V,\,r{=}V,\,q$ qualquer é uma atribuição satisfatória, e $\phi$ é satisfazível.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 33 (Nível Visual): Árvore de Decisão}
+A busca por uma atribuição satisfatória pode ser organizada como uma árvore de decisão, em que cada nível fixa o valor de uma variável --- exatamente a estratégia usada por solucionadores SAT reais.
+
+\begin{center}
+% Requer \usetikzlibrary{positioning} carregada no preâmbulo.
+\begin{tikzpicture}[level distance=1.9cm, sibling distance=5.2cm,
+  every node/.style={draw, rounded corners, align=center, font=\small, inner sep=4pt}]
+\node {$(p\lor q)\land(\neg p\lor r)$}
+  child { node {$p=V$ \\ resta: $r$ deve ser $V$}
+    child { node[fill=green!15, draw=green!60!black] {$r=V,\ q$ livre \\ \textbf{SAT}} }
+  }
+  child { node {$p=F$ \\ resta: $q$ deve ser $V$}
+    child { node[fill=green!15, draw=green!60!black] {$q=V,\ r$ livre \\ \textbf{SAT}} }
+  };
+\end{tikzpicture}
+\end{center}
+Ambos os ramos alcançam uma folha satisfatória; um algoritmo real pararia no primeiro ramo bem-sucedido.
+\end{examplebox}
+
+\begin{computationalbox}{Bloco Computacional 8: Verificador de Satisfazibilidade}
+\textbf{Problema:} decidir, para uma fórmula e um conjunto de variáveis, se ela é satisfazível.
+\textbf{Modelagem:} satisfazibilidade é uma busca existencial sobre as linhas da tabela-verdade --- a mesma operação de \texttt{any()} que já usamos para o quantificador existencial.
+\textbf{Algoritmo:} gerar todas as $2^n$ atribuições possíveis (via \texttt{tabela\_verdade}) e verificar se alguma delas avalia a fórmula como verdadeira.
+
+\begin{lstlisting}[language=Python]
+def es_satisfazivel(formula, variaveis):
+    """Retorna (True, atribuicao) se satisfazivel, senao (False, None).
+    Reutiliza tabela_verdade e avaliar_formula ja definidos."""
+    for linha in tabela_verdade(formula, variaveis):
+        if linha["resultado"]:
+            atribuicao = {v: linha[v] for v in variaveis}
+            return True, atribuicao
+    return False, None
+
+# Execucao
+formula = AND(OR(VAR('p'), VAR('q')), OR(NOT(VAR('p')), VAR('r')))
+ok, atrib = es_satisfazivel(formula, ['p', 'q', 'r'])
+print("Satisfazivel?", ok, "-- atribuicao:", atrib)
+\end{lstlisting}
+
+\begin{lstlisting}[style=terminaloutput]
+Satisfazivel? True -- atribuicao: {'p': True, 'q': True, 'r': True}
+\end{lstlisting}
+
+\textbf{Complexidade:} $O(2^n \cdot n)$ no pior caso -- percorremos todas as linhas e avaliamos a fórmula em cada uma. \textbf{Reflexão:} um solucionador SAT real nunca gera as $2^n$ linhas explicitamente; ele poda ramos da árvore de decisão assim que uma cláusula se torna impossível de satisfazer (propagação unitária), evitando a explosão combinatória na prática, mesmo sem alterar o pior caso teórico.
+\end{computationalbox}
+
+\subsection{Forma Normal Conjuntiva}
+
+Solucionadores SAT industriais não recebem fórmulas em qualquer formato: eles exigem uma forma sintática padronizada, que reduz o problema a testar, cláusula por cláusula, se cada uma tem pelo menos um literal verdadeiro.
+
+\begin{definitionbox}{Definição 10: Literal e Cláusula}
+Um \textbf{literal} é uma variável proposicional ou sua negação (por exemplo, $p$ ou $\neg q$). Uma \textbf{cláusula} é uma disjunção de literais, como $p\lor\neg q\lor r$.
+\end{definitionbox}
+
+\begin{definitionbox}{Definição 11: Forma Normal Conjuntiva (FNC)}
+Uma fórmula está em \textbf{Forma Normal Conjuntiva} se é uma conjunção de cláusulas:
+\[
+\neg p_1 \land (p_2\lor p_5\lor p_6)\land(p_3\lor p_4\lor p_6)
+\]
+\end{definitionbox}
+
+\begin{definitionbox}{Definição 12: $k$-FNC}
+Uma fórmula em FNC é uma \textbf{$k$-FNC} se toda cláusula contém no máximo $k$ literais. Em particular, o caso $k=3$ (3-FNC) é a forma padrão de entrada do problema \textsc{3-SAT}.
+\end{definitionbox}
+
+\begin{definitionbox}{Teorema 4: Existência da FNC}
+Toda fórmula proposicional $\phi$ é logicamente equivalente a alguma fórmula $\phi'$ em Forma Normal Conjuntiva.
+\end{definitionbox}
+
+\subsubsection*{Demonstração Didática 6}
+
+\textbf{O que queremos provar?} Que qualquer fórmula, por mais complexa que seja, pode ser reescrita como uma conjunção de cláusulas, sem alterar seu valor lógico.
+
+\textbf{Qual a estratégia?} Construtiva: descrevemos um procedimento em três etapas que transforma qualquer fórmula em FNC, e observamos que cada etapa preserva a equivalência lógica.
+
+\textbf{Fatos utilizados:}
+\begin{itemize}
+\item Eliminação da implicação: $p\rightarrow q \equiv \neg p\lor q$.
+\item Leis de De Morgan e dupla negação, para empurrar as negações até as variáveis (Forma Normal Negativa, já implementada em \texttt{para\_nnf}).
+\item Distributividade: $p\lor(q\land r) \equiv (p\lor q)\land(p\lor r)$.
+\end{itemize}
+
+\textbf{A demonstração em si.}
+\begin{enumerate}
+\item \emph{Eliminar implicações e bicondicionais:} substitua toda subfórmula $a\rightarrow b$ por $\neg a\lor b$, e todo $a\leftrightarrow b$ por $(\neg a\lor b)\land(\neg b\lor a)$. O resultado usa apenas $\neg,\land,\lor$ e é logicamente equivalente ao original.
+\item \emph{Empurrar as negações para dentro (NNF):} aplique De Morgan repetidamente --- $\neg(a\land b)\equiv \neg a\lor\neg b$ e $\neg(a\lor b)\equiv \neg a\land\neg b$ --- e elimine duplas negações, até que toda negação incida diretamente sobre uma variável. O resultado é uma Forma Normal Negativa, equivalente à fórmula original.
+\item \emph{Distribuir $\lor$ sobre $\land$:} enquanto existir uma subfórmula da forma $a\lor(b\land c)$, substitua-a por $(a\lor b)\land(a\lor c)$. Cada aplicação é uma equivalência lógica válida (é uma das 28 leis já catalogadas em \texttt{LEIS}), e o processo termina porque cada aplicação reduz o número de conjunções aninhadas dentro de disjunções. Ao final, toda disjunção envolve apenas literais, e a fórmula inteira é uma conjunção dessas disjunções --- ou seja, está em FNC.
+\end{enumerate}
+
+\textbf{Por que funciona?} Cada uma das três etapas é, isoladamente, uma substituição por uma fórmula logicamente equivalente (uma lei válida). Como equivalência lógica é transitiva, a composição das três etapas produz uma fórmula equivalente à original.
+
+\textbf{Onde aparece na Computação?} Este é exatamente o pré-processamento que um solucionador SAT (DPLL, CDCL, MiniSat, Z3 em modo proposicional) executa antes de começar a busca -- por isso normalizar para FNC é o primeiro passo de praticamente qualquer ferramenta de verificação formal.
+
+\begin{computationalbox}{Bloco Computacional 9: De NNF para FNC}
+\textbf{Problema:} completar o pipeline \texttt{eliminar\_implicacoes} $\to$ \texttt{para\_nnf} com uma etapa final de distributividade, obtendo \texttt{para\_fnc}.
+\textbf{Modelagem:} distribuir recursivamente $\lor$ sobre $\land$, como na Demonstração Didática 6.
+\textbf{Algoritmo:} percorrer a árvore da fórmula; ao encontrar um $\text{OR}(a, \text{AND}(b, c))$ (ou simétrico), reescrever como $\text{AND}(\text{OR}(a,b), \text{OR}(a,c))$ e repetir até estabilizar.
+
+\begin{lstlisting}[language=Python]
+def distribuir_or(a, b):
+    """Distribui OR(a, b) para que nenhum AND fique dentro de um OR."""
+    if a[0] == 'AND':
+        return AND(distribuir_or(a[1], b), distribuir_or(a[2], b))
+    if b[0] == 'AND':
+        return AND(distribuir_or(a, b[1]), distribuir_or(a, b[2]))
+    return OR(a, b)
+
+def para_fnc(formula):
+    """Recebe uma formula ja em NNF (ver para_nnf) e devolve uma FNC."""
+    tipo = formula[0]
+    if tipo in ('VAR',) or (tipo == 'NOT' and formula[1][0] == 'VAR'):
+        return formula
+    if tipo == 'AND':
+        return AND(para_fnc(formula[1]), para_fnc(formula[2]))
+    if tipo == 'OR':
+        return distribuir_or(para_fnc(formula[1]), para_fnc(formula[2]))
+    raise ValueError("formula nao esta em NNF: " + str(formula))
+
+# Execucao: (p -> q) OR (r AND NOT s)
+bruta = OR(IMP(VAR('p'), VAR('q')), AND(VAR('r'), NOT(VAR('s'))))
+nnf = para_nnf(eliminar_implicacoes(bruta))
+fnc = para_fnc(nnf)
+print("NNF:", mostrar(nnf))
+print("FNC:", mostrar(fnc))
+\end{lstlisting}
+
+\begin{lstlisting}[style=terminaloutput]
+NNF: (NOT(p) OR q) OR (r AND NOT(s))
+FNC: (NOT(p) OR q OR r) AND (NOT(p) OR q OR NOT(s))
+\end{lstlisting}
+
+\textbf{Análise:} note como \texttt{para\_fnc} não recomeça do zero -- ele assume que \texttt{para\_nnf} já fez o trabalho de empurrar as negações, e cuida apenas da distributividade. \textbf{Complexidade:} a distribuição pode, no pior caso, causar um \emph{crescimento exponencial} no número de cláusulas (é o preço de exigir FNC exata; por isso solucionadores modernos usam variantes como a transformação de Tseitin, que evita essa explosão introduzindo variáveis auxiliares). \textbf{Reflexão:} podemos testar \texttt{equivalentes(bruta, fnc, variaveis)} -- já implementada -- para confirmar que a transformação preservou o significado.
+\end{computationalbox}
+
+\subsubsection*{Conexão com a Ciência da Computação}
+\begin{itemize}
+\item \textbf{Solucionadores SAT} (DPLL, CDCL -- usados em MiniSat, Z3, CVC5) recebem a entrada quase sempre em FNC: cada cláusula é uma restrição independente, o que permite as heurísticas de poda e propagação que tornam SAT prático apesar de sua complexidade teórica.
+\item \textbf{Cook--Levin (1971):} o Problema SAT foi o primeiro problema provado \textbf{NP-completo}, tornando-se o ponto de partida de toda a teoria de redutibilidade em NP-completude.
+\item \textbf{Circuitos digitais:} minimização de circuitos e verificação formal de hardware/software (\emph{model checking}) reduzem-se, em última instância, a testar satisfazibilidade ou insatisfazibilidade de fórmulas em FNC.
+\item Testar satisfazibilidade por força bruta é percorrer \texttt{tabela\_verdade} e checar se \emph{alguma} linha dá $V$ -- a mesma ideia do \texttt{any()} que reencontraremos, daqui a pouco, no quantificador existencial.
+\end{itemize}
+
+\subsubsection*{Exercícios e Projetos}
+\begin{enumerate}
+\item \textbf{Fundamentos:} Classifique como satisfazível ou insatisfazível: (a) $p\land\neg p$; (b) $(p\lor q)\land(\neg p\lor\neg q)$.
+\item \textbf{Compreensão:} Explique, com suas palavras, por que toda tautologia é satisfazível, mas nem toda fórmula satisfazível é tautologia.
+\item \textbf{Aplicação:} Converta $\neg(p\land q)\rightarrow r$ para FNC, mostrando cada uma das três etapas da Demonstração Didática 6.
+\item \textbf{Desafio:} Mostre que, se $\phi$ está em $k$-FNC com $k\le 2$ (2-SAT), existe um algoritmo polinomial para testar satisfazibilidade (pesquise a técnica do grafo de implicação).
+\item \textbf{Programação:} Implemente \texttt{esta\_em\_fnc(formula)}, que verifica se uma árvore de fórmula já satisfaz a Definição 11.
+\item \textbf{Experimentos Computacionais:} Use \texttt{formula\_aleatoria} para gerar 100 fórmulas com 4 variáveis; compare o tamanho (número de cláusulas) da FNC obtida por \texttt{para\_fnc} antes e depois, e trace um histograma do crescimento.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% NOVO CAPÍTULO: LÓGICA DE PREDICADOS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Lógica de Predicados}
+
+A lógica proposicional tem um limite claro: ela não consegue expressar afirmações sobre \emph{coleções}. Uma consulta de banco de dados como ``todo cliente com saldo negativo recebeu um aviso'' ou uma pré-condição de programa como ``existe um índice em que o vetor está ordenado incorretamente'' não cabem em uma única variável $p$ verdadeira ou falsa -- elas falam de \emph{todos} ou de \emph{algum} elemento de um domínio. A lógica de predicados estende a lógica proposicional exatamente para capturar esse tipo de afirmação, e é a linguagem por trás de cláusulas SQL como \texttt{EXISTS} e \texttt{NOT EXISTS}, de especificações formais de programas e de praticamente todo enunciado matemático rigoroso.
+
+\begin{definitionbox}{Objetivos de Aprendizagem}
+Ao final deste capítulo, você será capaz de:
+\begin{itemize}
+\item Distinguir uma função proposicional (predicado) de uma proposição.
+\item Identificar variáveis livres e ligadas, e reconhecer o que torna uma fórmula uma sentença.
+\item Aplicar corretamente os quantificadores universal e existencial, inclusive com domínio restrito.
+\item Negar fórmulas quantificadas, simples ou múltiplas, aplicando as leis de De Morgan para quantificadores.
+\item Relacionar quantificadores às funções \texttt{all()} e \texttt{any()} de Python e a operadores de bancos de dados.
+\end{itemize}
+\end{definitionbox}
+
+\section{Funções Proposicionais e Quantificadores}
+
+\subsection{Funções Proposicionais}
+
+Considere a sentença ``o número real $x$ é maior do que 3''. Isolada, ela não é uma proposição (Definição 1): não podemos dizer se é verdadeira ou falsa até sabermos quem é $x$. Mas assim que atribuímos um valor a $x$, ela se torna uma proposição genuína:
+\[
+p(\pi): \text{``$\pi$ é maior do que 3''} \quad (V) \qquad\qquad p(3): \text{``$3$ é maior do que 3''} \quad (F)
+\]
+
+\begin{definitionbox}{Definição 13: Função Proposicional (Predicado)}
+Um \textbf{predicado} $n$-ário sobre um conjunto $A$ é uma função $p: A^n \rightarrow \{V,F\}$. Ou seja, $p$ recebe $n$ elementos de $A$ e devolve um valor lógico. Quando $n=1$, dizemos apenas que $p(x)$ é uma \textbf{função proposicional} da variável $x$.
+\end{definitionbox}
+
+\textbf{Interpretação computacional.} Esta definição não é uma analogia -- é uma identidade. Um predicado \emph{é}, literalmente, uma função que devolve um booleano. Em Python, \texttt{lambda x: x >= 0} é um predicado unário sobre $\mathbb{R}$ no sentido exato da Definição 13.
+
+\begin{examplebox}{Exemplo 34 (Predicado Binário)}
+Sobre as variáveis inteiras $a,b$, defina $f(a,b): a+b=3$. Então $f(2,5)$ é falsa ($2+5=7\ne 3$) e $f(1,2)$ é verdadeira ($1+2=3$). Note que $f$ tem aridade 2: precisa de dois argumentos para virar proposição.
+\end{examplebox}
+
+\subsection{Variáveis Livres, Ligadas e Sentenças}
+
+\begin{definitionbox}{Definição 14: Variável Livre, Variável Ligada e Sentença}
+Uma variável é \textbf{ligada} quando está no escopo de um quantificador que a introduz (por exemplo, $x$ em $\forall x,\,p(x)$); caso contrário, é \textbf{livre}. Uma fórmula \textbf{sem variáveis livres} é chamada de \textbf{sentença}.
+\end{definitionbox}
+
+\begin{warningbox}{Fechando o ciclo com a Definição 1}
+É por isso que ``$x+y>z$'', isolada, não é proposição: $x,y,z$ estão todas livres (Exemplo 2, capítulo anterior). Há exatamente duas formas de ``fechar'' essa fórmula e torná-la avaliável: quantificar todas as variáveis ($\forall x\,\forall y\,\forall z,\ x+y>z$) ou substituí-las por valores concretos (como fizemos com $5+3>2$). Uma sentença é, portanto, o análogo lógico de um parâmetro de função que deixou de ser ``livre'' porque a função foi chamada com um valor concreto -- ou, no caso da quantificação, porque o parâmetro foi amarrado a \emph{todos} ou a \emph{algum} valor do domínio.
+\end{warningbox}
+
+\subsection{Quantificação Universal e Existencial}
+
+\begin{definitionbox}{Definição 15: Quantificação Universal}
+A \textbf{quantificação universal} de $p(x)$, denotada $\forall x,\,p(x)$, afirma que $p(x)$ é verdadeira para \textbf{todo} elemento $x$ do domínio. É lida ``para todo $x$, $p(x)$''.
+\end{definitionbox}
+
+\begin{definitionbox}{Definição 16: Quantificação Existencial}
+A \textbf{quantificação existencial} de $p(x)$, denotada $\exists x,\,p(x)$, afirma que existe \textbf{pelo menos um} elemento $x$ do domínio para o qual $p(x)$ é verdadeira. É lida ``existe $x$ tal que $p(x)$''.
+\end{definitionbox}
+
+\begin{examplebox}{Exemplo 35 (Nível Visual): Lendo o Domínio}
+\begin{center}
+% Requer \usetikzlibrary{positioning} carregada no preâmbulo.
+\begin{tikzpicture}[elem/.style={circle, draw, minimum size=0.9cm, font=\small}]
+  \node[elem, fill=green!15, draw=green!60!black] (e1) at (0,0)  {$x_1$};
+  \node[elem, fill=green!15, draw=green!60!black] (e2) at (1.8,0){$x_2$};
+  \node[elem, fill=red!15,   draw=red!70!black]   (e3) at (3.6,0){$x_3$};
+  \node[elem, fill=green!15, draw=green!60!black] (e4) at (5.4,0){$x_4$};
+  \node[below=1pt of e1, font=\tiny] {$p(x_1){=}V$};
+  \node[below=1pt of e2, font=\tiny] {$p(x_2){=}V$};
+  \node[below=1pt of e3, font=\tiny] {$p(x_3){=}F$};
+  \node[below=1pt of e4, font=\tiny] {$p(x_4){=}V$};
+  \node[left=0.7cm of e1, font=\small] {Domínio $X$:};
+  \node[below=1.3cm of e2, align=center, font=\small]
+    {$\forall x, p(x)$ é \textbf{falsa} \\ (basta $x_3$ falhar)};
+  \node[below=1.3cm of e4, align=center, font=\small]
+    {$\exists x, p(x)$ é \textbf{verdadeira} \\ ($x_1$, $x_2$ ou $x_4$ bastam)};
+\end{tikzpicture}
+\end{center}
+O universal exige unanimidade; o existencial se contenta com um único caso favorável.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 36 (Nível Matemático)}
+Sobre $\mathbb{R}$: $\forall x\in\mathbb{R},\,x^2\ge 0$ é \textbf{verdadeira} (nenhum real ao quadrado é negativo), mas $\forall x\in\mathbb{R},\,x^2>0$ é \textbf{falsa} (falha em $x=0$). Já $\exists x\in\mathbb{R},\,x+1<0$ é \textbf{verdadeira} (por exemplo, $x=-2$).
+\end{examplebox}
+
+\begin{center}
+\textit{Tabela 20 -- Condições de verdade dos quantificadores simples}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Proposição} & \textbf{Verdadeira quando} & \textbf{Falsa quando} \\
+\hline
+$\forall x,\,p(x)$ & $p(x)$ verdadeira para todo $x$ & existe $x$ com $p(x)$ falsa \\
+\hline
+$\exists x,\,p(x)$ & existe $x$ com $p(x)$ verdadeira & $p(x)$ falsa para todo $x$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{definitionbox}{Definição 17: Quantificadores com Domínio Restrito}
+Quando o domínio de quantificação é um subconjunto $X$ de um universo maior, usamos a notação abreviada:
+\[
+(\forall x\in X,\,A(x)) \;\text{abrevia}\; (\forall x,\; x\in X \rightarrow A(x))
+\]
+\[
+(\exists x\in X,\,A(x)) \;\text{abrevia}\; (\exists x,\; x\in X \land A(x))
+\]
+\end{definitionbox}
+
+\begin{warningbox}{Por que $\rightarrow$ no universal, mas $\land$ no existencial?}
+No universal, só exigimos $A(x)$ quando $x$ de fato pertence a $X$ -- fora de $X$, a condicional é vacuamente verdadeira, então não atrapalha. No existencial, precisamos que $x$ esteja em $X$ \textbf{e} que $A(x)$ valha -- as duas partes têm de ser verdadeiras \emph{juntas}, daí o $\land$. Trocar os conectivos entre os dois casos quebraria a definição: usar $\land$ no universal tornaria $\forall x, p(x)$ falso sempre que $X$ não fosse o universo inteiro.
+\end{warningbox}
+
+\begin{computationalbox}{Bloco Computacional 10: Quantificadores como \texttt{all} e \texttt{any}}
+Em \texttt{all(x + 1 > 0 for x in amostra)}, a cláusula \texttt{for x in amostra} já restringe $x$ ao conjunto \texttt{amostra}, de modo que o $\rightarrow$ da Definição 17 fica implícito -- só resta testar a condição para cada elemento já sabido pertencer ao domínio. O mesmo vale para \texttt{any(...)} e o $\land$ implícito.
+
+\begin{lstlisting}[language=Python]
+amostra = [1, 2, 3, -5, 4]
+
+universal = all(x + 1 > 0 for x in amostra)   # forall x em amostra, x+1>0
+existencial = any(x + 1 < 0 for x in amostra) # exists x em amostra, x+1<0
+
+print("Universal:", universal)
+print("Existencial:", existencial)
+\end{lstlisting}
+
+\begin{lstlisting}[style=terminaloutput]
+Universal: False
+Existencial: True
+\end{lstlisting}
+\textbf{Análise:} \texttt{all} retorna \texttt{False} assim que encontra um contraexemplo ($x=-5$); \texttt{any} retorna \texttt{True} assim que encontra um testemunho ($x=-5$ também serve aqui). \textbf{Complexidade:} $O(n)$ no pior caso para ambos, mas com \emph{curto-circuito}: na prática, param antes de examinar todos os $n$ elementos -- a contrapartida computacional exata da ideia de que um único contraexemplo (ou testemunho) já decide o valor da fórmula quantificada.
+\end{computationalbox}
+
+\subsection{Negação de Quantificadores}
+
+\begin{definitionbox}{Teorema 5: Leis de De Morgan para Quantificadores}
+Para qualquer predicado $p(x)$ sobre um domínio $X$:
+\[
+\neg(\forall x,\,p(x)) \equiv \exists x,\,\neg p(x) \qquad\qquad \neg(\exists x,\,p(x)) \equiv \forall x,\,\neg p(x)
+\]
+\end{definitionbox}
+\subsubsection*{Demonstração Didática 7}
+
+\textbf{O que queremos provar?} Que negar ``para todo'' equivale a ``existe um não'', e negar ``existe'' equivale a ``para todo não''.
+
+\textbf{Qual a estratégia?} Argumento semântico direto: mostrar que as duas fórmulas são verdadeiras exatamente nas mesmas circunstâncias.
+
+\textbf{Fatos utilizados:} as próprias Definições 15 e 16.
+
+\textbf{A demonstração em si.} Para a primeira lei: $\neg(\forall x,\,p(x))$ é verdadeira exatamente quando \emph{não} é o caso que $p(x)$ vale para todo $x$ -- ou seja, exatamente quando existe algum $x$ para o qual $p(x)$ falha, isto é, para o qual $\neg p(x)$ é verdadeira. Mas essa é precisamente a condição de verdade de $\exists x,\,\neg p(x)$ (Definição 16). Como as duas fórmulas são verdadeiras nas mesmas circunstâncias, são logicamente equivalentes. A segunda lei segue pelo mesmo argumento, trocando os papéis de $\forall$ e $\exists$: $\neg(\exists x,\,p(x))$ é verdadeira exatamente quando nenhum $x$ satisfaz $p(x)$, ou seja, quando \emph{todo} $x$ satisfaz $\neg p(x)$.
+
+\textbf{Por que funciona?} Universal e existencial são ``duais'': um exige unanimidade, o outro se contenta com um caso. Negar uma unanimidade produz uma exceção (existe um que falha); negar a existência de um caso produz unanimidade da negação.
+
+\textbf{Onde aparece na Computação?} Toda vez que se prova que um programa \emph{não} satisfaz uma especificação universal (``para toda entrada, o programa termina''), o que se exibe de fato é um testemunho existencial da negação (``existe uma entrada para a qual o programa não termina'') -- é assim que funciona a busca por contraexemplos em testes de propriedade (\emph{property-based testing}).
+
+\begin{examplebox}{Exemplo 37}
+Seja $p(x)$: ``$x+1>0$'' sobre $\mathbb{R}$. A sentença $\forall x\in\mathbb{R},\,p(x)$ é falsa. Sua negação, $\exists x\in\mathbb{R},\,\neg p(x)$, é verdadeira: basta $x=-2$, pois $(-2)+1=-1\not>0$.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 38}
+Seja $q:\ \exists x\in\mathbb{R},\,x^2-1<0$, que é verdadeira ($x=0{,}5$ dá $0{,}25-1=-0{,}75<0$). Sua negação é $\neg q:\ \forall x\in\mathbb{R},\,x^2-1\ge 0$, que é falsa (o mesmo $x=0{,}5$ é contraexemplo).
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 39 (Regra mnemônica)}
+``Negar existe = para todo não''; ``negar para todo = existe um não''. O padrão é sempre o mesmo: a negação troca o quantificador \emph{e} nega o predicado interno -- nunca apenas um dos dois.
+\end{examplebox}
+
+\begin{warningbox}{O universal distribui sobre $\land$, mas não sobre $\lor$}
+Vale, sem nenhuma condição extra:
+\[
+\forall x,\,(p(x)\land q(x)) \;\Leftrightarrow\; (\forall x,\,p(x))\land(\forall x,\,q(x))
+\]
+Mas a distributividade \textbf{falha} para $\lor$:
+\[
+\forall x,\,(p(x)\lor q(x)) \;\not\Leftrightarrow\; (\forall x,\,p(x))\lor(\forall x,\,q(x))
+\]
+Contraexemplo no domínio $\{1,2\}$, com $p(x):x=1$ e $q(x):x=2$: $\forall x,(p(x)\lor q(x))$ é \textbf{V} (todo elemento é 1 ou 2), mas $(\forall x,p(x))\lor(\forall x,q(x))$ é \textbf{F} (nem todo elemento é 1, nem todo elemento é 2). A distributividade análoga para $\exists$ sobre $\lor$, em contraste, vale sempre -- fica como exercício de reflexão verificar por quê.
+\end{warningbox}
+
+\subsection{Quantificadores Múltiplos}
+
+Muitos predicados relevantes em Computação têm mais de um argumento -- por exemplo, $p(x,y)$: ``o usuário $x$ tem permissão para acessar o recurso $y$''. Quantificar sobre múltiplas variáveis exige atenção especial à \textbf{ordem}.
+
+\begin{center}
+\textit{Tabela 21 -- Combinações de quantificadores duplos}
+
+\vspace{0.2cm} % Adiciona um pequeno respiro entre o título e a tabela
+
+% O \textwidth faz a tabela ocupar a largura total da linha de texto.
+% O tipo de coluna X preenche o espaço restante e quebra a linha automaticamente.
+\begin{tabularx}{\textwidth}{|c|X|X|}
+\hline
+\textbf{Sentença} & \textbf{Verdadeira quando} & \textbf{Falsa quando} \\
+\hline
+$\forall x\,\forall y,\,p(x,y)$ & $p(x,y)$ vale sempre & existe $(x,y)$ com $p(x,y)=F$ \\
+\hline
+$\forall x\,\exists y,\,p(x,y)$ & para todo $x$, existe $y$ com $p(x,y)=V$ & existe $x$ tal que, para todo $y$, $p(x,y)=F$ \\
+\hline
+$\exists x\,\forall y,\,p(x,y)$ & existe $x$ tal que, para todo $y$, $p(x,y)=V$ & para todo $x$, existe $y$ com $p(x,y)=F$ \\
+\hline
+$\exists x\,\exists y,\,p(x,y)$ & existe algum par $(x,y)$ com $p(x,y)=V$ & $p(x,y)$ falha sempre \\
+\hline
+\end{tabularx}
+\end{center}
+
+\begin{warningbox}{A ordem dos quantificadores importa}
+$\forall x\,\exists y,\,p(x,y)$ \textbf{não} é, em geral, equivalente a $\exists y\,\forall x,\,p(x,y)$. Tome $p(x,y):\,y>x$ sobre $\mathbb{R}$: ``para todo $x$, existe $y$ maior que $x$'' é \textbf{verdadeira} (basta $y=x+1$, escolhido depois de $x$), mas ``existe $y$ que é maior do que todo $x$'' é \textbf{falsa} (nenhum real é maior do que todos os reais). A diferença está em \emph{quem escolhe primeiro}: no primeiro caso, $y$ pode depender de $x$; no segundo, um único $y$ tem de servir para todos os $x$ simultaneamente.
+\end{warningbox}
+
+\begin{computationalbox}{Bloco Computacional 11: Ordem dos Quantificadores em Código}
+\textbf{Problema:} traduzir $\forall x\,\exists y,\,p(x,y)$ e $\exists y\,\forall x,\,p(x,y)$ para código, evidenciando que não são o mesmo cálculo.
+\textbf{Modelagem:} cada quantificador vira um \texttt{all} ou \texttt{any}; a \textbf{ordem de aninhamento} dos laços reproduz exatamente a ordem em que os quantificadores aparecem na fórmula.
+
+\begin{lstlisting}[language=Python]
+X = [1, 2, 3]
+Y = [1, 2, 3, 4]
+
+def p(x, y):
+    return y > x
+
+# forall x exists y, p(x,y)
+forall_exists = all(any(p(x, y) for y in Y) for x in X)
+
+# exists y forall x, p(x,y)
+exists_forall = any(all(p(x, y) for x in X) for y in Y)
+
+print("forall x exists y:", forall_exists)
+print("exists y forall x:", exists_forall)
+\end{lstlisting}
+
+\begin{lstlisting}[style=terminaloutput]
+forall x exists y: True
+exists y forall x: False
+\end{lstlisting}
+
+\textbf{Análise:} no primeiro laço, o \texttt{any} interno é recalculado para \emph{cada} $x$ -- ele pode ``escolher'' um $y$ diferente a cada iteração externa, assim como $\exists y$ pode depender de $x$ quando vem depois de $\forall x$ na fórmula. No segundo, o \texttt{all} interno testa se um único $y$ (fixado pelo \texttt{any} externo) funciona para \emph{todo} $x$. \textbf{Complexidade:} $O(|X|\cdot|Y|)$ em ambos os casos, no pior caso. \textbf{Reflexão:} esse é exatamente o motivo pelo qual, em SQL, \texttt{SELECT x FROM X WHERE EXISTS (SELECT y FROM Y WHERE y > x)} não pode ser trocado ingenuamente de ordem sem alterar o resultado da consulta.
+\end{computationalbox}
+
+\subsubsection*{Conexão com a Ciência da Computação}
+\begin{itemize}
+\item \textbf{Bancos de dados:} as cláusulas SQL \texttt{EXISTS}, \texttt{NOT EXISTS}, \texttt{ALL} e \texttt{ANY} são, literalmente, quantificadores existenciais e universais sobre o conjunto de linhas de uma tabela.
+\item \textbf{Verificação formal e testes de propriedade:} especificações do tipo ``para toda entrada válida, a saída satisfaz a pós-condição'' são sentenças universais; encontrar um contraexemplo é exibir um testemunho da negação existencial (Teorema 5).
+\item \textbf{Prova automática de teoremas} e assistentes de prova (Coq, Lean, Isabelle) manipulam quantificadores como objetos sintáticos de primeira classe, aplicando exatamente as leis de De Morgan e as regras de distributividade vistas aqui.
+\end{itemize}
+
+\subsubsection*{Exercícios e Projetos}
+\begin{enumerate}
+\item \textbf{Fundamentos:} Classifique $\forall x\in\mathbb{N},\,x\ge 0$ e $\exists x\in\mathbb{N},\,x<0$ quanto ao valor-verdade.
+\item \textbf{Compreensão:} Explique por que uma fórmula com variáveis livres não pode ser classificada como verdadeira ou falsa sem informação adicional.
+\item \textbf{Aplicação:} Negue formalmente $\forall x\in\mathbb{R},\,(x>0 \rightarrow x^2>0)$, simplificando a negação da condicional.
+\item \textbf{Desafio:} Prove que $\exists x,\,(p(x)\lor q(x)) \equiv (\exists x,\,p(x))\lor(\exists x,\,q(x))$ sempre vale, enquanto a versão com $\forall$ e $\lor$ pode falhar (compare com o contraexemplo desta seção).
+\item \textbf{Programação:} Implemente \texttt{existe\_para\_todo(p, X, Y)} e \texttt{para\_todo\_existe(p, X, Y)} generalizando o Bloco Computacional 11 para predicados arbitrários.
+\item \textbf{Experimentos Computacionais:} Gere pares aleatórios de conjuntos $X,Y$ e um predicado aleatório; conte empiricamente em quantos casos $\forall x\,\exists y,\,p(x,y)$ e $\exists y\,\forall x,\,p(x,y)$ coincidem, estimando a frequência com que a ordem ``não importa'' na prática.
+\end{enumerate}
+
+%% ============================================================
+%% CONTINUAÇÃO — SEÇÃO "FUNÇÕES PROPOSICIONAIS E QUANTIFICADORES"
+%% (Capítulo: Lógica de Predicados)
+%% ============================================================
+
+\subsection{Tradução de Sentenças para Expressões Lógicas}
+
+Até este ponto, aprendemos a manipular quantificadores e predicados já formalizados: sabemos ler $\forall x \, p(x)$, sabemos negá-lo, sabemos combinar quantificadores múltiplos. Mas nenhum teorema de um livro de matemática, e nenhuma especificação de um sistema de software, chega até nós pronta nessa notação. Elas chegam como frases em linguagem natural — "todo número par é divisível por dois", "existe uma solução para este sistema", "para toda entrada válida, a função retorna um valor não negativo". O trabalho de \emph{traduzir} essas frases para expressões lógicas é o que nos permite, depois, aplicar regras de inferência de forma mecânica e confiável.
+
+Essa tradução responde a três perguntas que devemos sempre nos fazer diante de uma sentença matemática:
+
+\begin{itemize}
+    \item \textbf{Qual é o predicado escondido na frase?} Toda afirmação sobre "todo elemento tal que..." esconde uma função proposicional $p(x)$.
+    \item \textbf{Qual é o domínio implícito da variável?} Frases como "todo inteiro" ou "toda entrada da lista" definem o universo de discurso, mesmo sem escrevê-lo explicitamente como $\forall x \in \mathbb{Z}$.
+    \item \textbf{Existe uma estrutura condicional oculta?} Boa parte dos enunciados matemáticos têm a forma "se isto, então aquilo", mesmo quando a palavra "se" não aparece de forma explícita.
+\end{itemize}
+
+Não existe um algoritmo único para essa tradução — diferentemente de aplicar a Lei de De Morgan, por exemplo, que é mecânica. Traduzir sentenças é uma habilidade que se desenvolve com prática deliberada, e é exatamente o que faremos nos dois exemplos a seguir.
+
+\begin{examplebox}{Exemplo 40 — Tradução de uma Sentença Condicional}
+\textbf{Sentença:} "Se o quadrado de um inteiro é par, então o inteiro é par."
+
+\textbf{Análise:} A frase contém um "se... então" implícito e uma quantificação universal implícita ("um inteiro" significa "para todo inteiro que satisfizer a hipótese"). O domínio da variável é $\mathbb{Z}$.
+
+\textbf{Tradução Lógica:}
+\[
+\forall m \in \mathbb{Z}, \; \text{se } m^2 \text{ é par, então } m \text{ é par.}
+\]
+
+\textbf{Expressão Formal:}
+\[
+\forall m \in \mathbb{Z}, \; p(m) \rightarrow q(m)
+\]
+onde $p(m)$: "$m^2$ é par" e $q(m)$: "$m$ é par".
+
+\textbf{Conexão com a Computação:} Esta é exatamente a forma de um \emph{invariante condicional} em verificação de software: "se a pré-condição $p$ vale, então a pós-condição $q$ deve valer". Note também que essa sentença, uma vez traduzida, é uma candidata natural a demonstração por contrapositiva — técnica que vimos ser logicamente equivalente à implicação direta.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 41 — Tradução de uma Propriedade do Módulo}
+\textbf{Sentença:} "Para todos $x$ e $y$ reais, tem-se que $||x| - |y|| \leq |x - y|$."
+
+\textbf{Análise:} Aqui não há condicional oculto — a sentença já afirma uma propriedade diretamente, para \emph{todo par} $(x,y)$ do domínio $\mathbb{R} \times \mathbb{R}$. Isso exige dois quantificadores universais.
+
+\textbf{Tradução Lógica:}
+\[
+\forall x \, \forall y \in \mathbb{R}, \; ||x| - |y|| \leq |x - y|
+\]
+
+\textbf{Definição dos termos envolvidos:}
+\begin{itemize}
+    \item $|x|$: valor absoluto de $x$;
+    \item $|x - y|$: distância entre $x$ e $y$ na reta real;
+    \item $||x| - |y||$: diferença entre os valores absolutos de $x$ e $y$.
+\end{itemize}
+
+\textbf{Observação:} Esta é conhecida como a \emph{desigualdade triangular reversa}. Sua demonstração formal pertence ao estudo de espaços métricos e não será desenvolvida aqui — o que nos interessa, neste momento, é apenas a habilidade de transformar a frase em uma expressão quantificada precisa, pronta para ser manipulada logicamente.
+\end{examplebox}
+
+%% ============================================================
+%% SEÇÃO — CONEXÃO COM A CIÊNCIA DA COMPUTAÇÃO
+%% ============================================================
+\section{Quantificadores na Prática: Conexões com a Ciência da Computação}
+
+A tradução de sentenças que acabamos de praticar não é um exercício puramente acadêmico. Quantificadores e conectivos lógicos aparecem, disfarçados, em toda parte do código que escrevemos: em condicionais, em consultas a bancos de dados, em circuitos digitais e em contratos de corretude de programas. Os quatro exemplos a seguir mostram essas conexões em ação.
+
+\begin{computationalbox}{Bloco Computacional 12 — Simplificando Condições com a Lei de De Morgan}
+
+\textbf{Problema:} Considere o seguinte trecho de código legado, de difícil leitura:
+\begin{lstlisting}[language=Python]
+if not (usuario_logado and permissao_ok):
+    negar_acesso()
+\end{lstlisting}
+A negação de uma conjuncao inteira dificulta a leitura. Podemos reescrevê-la de forma mais clara?
+
+\textbf{Modelagem Matemática:} Seja $p$: "usuario\_logado" e $q$: "permissao\_ok". A condição do \texttt{if} é $\neg(p \land q)$. Pela Lei de De Morgan (vista no Exemplo 12), sabemos que:
+\[
+\neg(p \land q) \Leftrightarrow \neg p \lor \neg q
+\]
+
+\textbf{Algoritmo:} Substituir a negação da conjunção pela disjunção das negações, distribuindo o operador \texttt{not} sobre cada variável individualmente.
+
+\textbf{Implementação:}
+\begin{lstlisting}[language=Python]
+def pode_acessar(usuario_logado, permissao_ok):
+    """Versao equivalente, obtida por De Morgan."""
+    if (not usuario_logado) or (not permissao_ok):
+        return False
+    return True
+\end{lstlisting}
+
+\textbf{Execução:}
+\begin{lstlisting}
+>>> pode_acessar(True, False)
+False
+>>> pode_acessar(True, True)
+True
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento:} As duas versões do condicional são logicamente equivalentes — produzem exatamente a mesma tabela-verdade — mas a segunda evita a negação de uma expressão composta, o que reduz o esforço cognitivo de leitura.
+
+\textbf{Complexidade:} Ambas as formas são $O(1)$: o número de avaliações booleanas não muda, apenas sua organização sintática.
+
+\textbf{Reflexão — Conexão com Curto-Circuito:} Assim como basta $p$ ser falsa para que $p \land q$ seja falsa sem que $q$ precise ser avaliada, o interpretador Python \emph{nem chega a avaliar} \texttt{permissao\_ok} quando \texttt{usuario\_logado} já é falso. Essa otimização, chamada \emph{avaliação em curto-circuito}, é uma consequência direta da semântica da conjunção lógica, e é usada por praticamente todas as linguagens de programação modernas para evitar cálculos desnecessários (ou até erros, como acessar um atributo de um objeto nulo).
+\end{computationalbox}
+
+\begin{examplebox}{Exemplo 43 — Consultas SQL e Circuitos Lógicos}
+Os operadores lógicos que estudamos não vivem apenas em fórmulas matemáticas: eles governam desde a cláusula \texttt{WHERE} de uma consulta a banco de dados até o desenho físico de um circuito digital.
+
+\textbf{Consulta SQL:}
+\begin{lstlisting}[language=SQL]
+SELECT * FROM alunos
+WHERE (curso = 'BCC' OR curso = 'DS')
+  AND ativo = 1;
+\end{lstlisting}
+A cláusula \texttt{WHERE} corresponde exatamente à fórmula $(p \lor q) \land r$, em que $p$: "curso = BCC", $q$: "curso = DS" e $r$: "ativo = 1". Os parênteses em torno de \texttt{curso = 'BCC' OR curso = 'DS'} não são estéticos: eles aplicam a Tabela de Prioridade de operadores que vimos anteriormente. Sem eles, o $\land$ teria prioridade sobre o $\lor$, e a consulta selecionaria todo aluno do curso BCC (ativo ou não) junto com todo aluno ativo do curso DS — um resultado completamente diferente do pretendido.
+
+\textbf{Circuito Lógico correspondente a $(p \land q) \lor \neg r$:}
+
+\textbf{Circuito Lógico correspondente a $(p \land q) \lor \neg r$:}
+
+\begin{center}
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners, minimum width=1.2cm,
+                minimum height=0.8cm, font=\scriptsize, fill=blue!15},
+    >=Latex, thick, scale=0.9, every node/.style={scale=0.9}
+  ]
+  \node[box] (and1) at (2.2,2.1) {AND};
+  \node[box] (not1) at (2.2,0.3) {NOT};
+  \node[box] (or1)  at (4.6,1.2) {OR};
+
+  \node[font=\small] at (0,2.4) (p) {$p$};
+  \node[font=\small] at (0,1.8) (q) {$q$};
+  \node[font=\small] at (0,0.3) (r) {$r$};
+  \node[font=\small] at (6.4,1.2) (out) {saída};
+
+  \draw[->] (p) -- (and1.160);
+  \draw[->] (q) -- (and1.200);
+  \draw[->] (r) -- (not1.west);
+  \draw[->] (and1.east) -- ++(0.5,0) |- (or1.160);
+  \draw[->] (not1.east) -- ++(0.5,0) |- (or1.200);
+  \draw[->] (or1.east) -- (out);
+\end{tikzpicture}
+
+\small\textit{Circuito lógico correspondente à fórmula $(p \land q) \lor \neg r$.}
+\end{center}
+
+Cada porta lógica (AND, OR, NOT) implementa fisicamente, em silício, exatamente o operador booleano que já conhecemos como tabela-verdade. Um processador não "entende" SQL ou álgebra booleana — ele executa, no nível mais baixo, circuitos como este.
+\end{examplebox}
+
+\begin{examplebox}{Exemplo 44 — Quantificadores na Verificação de Programas}
+\textbf{Situação:} Antes de calcular a raiz quadrada de cada elemento de uma lista, um programa precisa garantir uma \emph{invariante}: nenhum valor da lista é negativo.
+
+\textbf{Tradução com quantificador universal:}
+\[
+\forall x \in \texttt{lista}, \; x \geq 0
+\]
+
+Se essa proposição for falsa, existe um contraexemplo:
+\[
+\exists x \in \texttt{lista}, \; x < 0
+\]
+e o programa deve rejeitar a entrada antes de chamar \texttt{sqrt(x)}, evitando um erro em tempo de execução.
+
+\textbf{Conexão com testes de software:} Um teste unitário que procura por um contraexemplo está, na prática, testando a negação $\exists x, \neg p(x)$ da invariante. Já uma prova de corretude de um programa busca estabelecer $\forall x, p(x)$ para \emph{todo} o domínio de entradas válidas — algo que nenhum conjunto finito de testes consegue garantir sozinho, pois testes verificam instâncias, enquanto uma demonstração formal verifica o quantificador universal por inteiro.
+\end{examplebox}
+
+\begin{computationalbox}{Bloco Computacional 13 — Quantificadores Especiais: Somatório, Produtório e Compreensão}
+
+\textbf{Problema:} Além de $\forall$ e $\exists$, a matemática usa outros operadores que também \emph{ligam} uma variável a um domínio: o somatório $\sum$, o produtório $\prod$, e a notação de conjunto por compreensão. Como testar computacionalmente se essas construções batem com suas definições formais?
+
+\textbf{Modelagem Matemática:}
+\[
+\sum_{i=m}^{n} f(i) = f(m) + f(m+1) + \dots + f(n)
+\qquad
+\prod_{i=m}^{n} f(i) = f(m) \cdot f(m+1) \cdots f(n)
+\]
+Assim como em $\forall x$ ou $\exists x$, o índice $i$ é uma variável \emph{ligada} — ela não existe fora do somatório/produtório — enquanto $m$ e $n$ permanecem livres. Da mesma forma, o conjunto por compreensão $\{x : P(x)\}$, lido como "o conjunto de todo $x$ tal que $P(x)$", liga $x$ exatamente como um quantificador faria.
+
+\textbf{Algoritmo:} Testar computacionalmente a conjectura $\sum_{i=1}^{n} i = \dfrac{n(n+1)}{2}$ para vários valores de $n$, comparando o resultado calculado termo a termo com a fórmula fechada.
+
+\textbf{Implementação:}
+\begin{lstlisting}[language=Python]
+def soma_python(n):
+    """Soma 1 + 2 + ... + n calculada termo a termo."""
+    return sum(i for i in range(1, n + 1))
+
+def soma_formula(n):
+    """Mesma soma, via formula fechada de Gauss."""
+    return n * (n + 1) // 2
+
+def verificar_conjectura_soma(limite):
+    """Testa a igualdade para n = 1 ate n = limite."""
+    for n in range(1, limite + 1):
+        if soma_python(n) != soma_formula(n):
+            return False, n
+    return True, None
+\end{lstlisting}
+
+\textbf{Execução:}
+\begin{lstlisting}
+>>> verificar_conjectura_soma(1000)
+(True, None)
+>>> import math
+>>> math.prod(range(1, 6))   # produtorio: 1*2*3*4*5
+120
+>>> [x**2 for x in range(1, 6) if x % 2 == 0]  # {x^2 : x par, 1<=x<=5}
+[4, 16]
+\end{lstlisting}
+
+\textbf{Análise de Funcionamento:} A função nativa \texttt{sum(...)} é a tradução direta de $\Sigma$: itera sobre o domínio (aqui, \texttt{range(1, n+1)}) aplicando a função identidade a cada termo. \texttt{math.prod(...)} desempenha o mesmo papel para $\Pi$. Já a compreensão de lista \texttt{[f(x) for x in dominio if P(x)]} é a tradução literal de $\{f(x) : x \in \text{dominio}, P(x)\}$: o \texttt{for} percorre o domínio (o ligante da variável) e o \texttt{if} filtra pelo predicado $P(x)$, exatamente como faria um quantificador restrito.
+
+\textbf{Complexidade:} Tanto \texttt{soma\_python} quanto a compreensão de lista custam $O(n)$, pois percorrem o domínio uma única vez. Já \texttt{soma\_formula} é $O(1)$ — é exatamente por isso que provar a fórmula fechada (e não apenas testá-la empiricamente) tem valor prático: substitui um cálculo linear por um cálculo constante.
+
+\textbf{Reflexão:} O teste computacional em \texttt{verificar\_conjectura\_soma} não \emph{prova} a fórmula de Gauss para todo $n \in \mathbb{N}$ — ele apenas fortalece a conjectura para os casos testados. Provar $\forall n \in \mathbb{N}, \sum_{i=1}^n i = \frac{n(n+1)}{2}$ de fato exige indução matemática, técnica que será formalizada em capítulo posterior.
+\end{computationalbox}
+
+%%% INÍCIO DO NOVO TRECHO (processado) %%%
+
+\section[Implementação em Python]{Implementação em Python: Consolidando Lógica Proposicional e de Predicados}
+Considere o seguinte problema de engenharia de software: um compilador está prestes a eliminar um trecho de código morto porque a condição \texttt{if} que o protege parece nunca poder ser verdadeira; um sistema de configuração de pacotes precisa decidir se um conjunto de restrições de versão é satisfazível antes de instalar algo; um verificador de circuitos digitais precisa provar que duas implementações de uma porta lógica são equivalentes para \emph{todas} as combinações possíveis de entrada. Em nenhum desses casos um ser humano pode testar as combinações uma a uma quando o número de variáveis booleanas cresce — com apenas $20$ variáveis já existem $2^{20} = 1\,048\,576$ combinações possíveis. A saída é mecanizar exatamente os processos que formalizamos até aqui: tabelas-verdade, tautologia, contradição, quantificadores e satisfazibilidade. É isso que faremos nesta seção, fechando o ciclo entre a definição matemática e o algoritmo que a implementa.
+
+\subsection{Da Definição ao Algoritmo}
+
+\begin{computationalbox}{Bloco Computacional 14: Gerador de Tabela-Verdade}
+\textbf{Problema.} Construir manualmente a tabela-verdade de uma fórmula com $n$ variáveis exige preencher $2^n$ linhas à mão — viável para $n=2$ ou $3$, impraticável para $n \geq 6$. Precisamos de um procedimento que gere automaticamente todas as valorações possíveis e avalie a fórmula em cada uma delas.
+
+\textbf{Modelagem Matemática.} Uma valoração para $n$ variáveis é uma tupla $(v_1, \dots, v_n) \in \{V, F\}^n$, isto é, um elemento do produto cartesiano do conjunto $\{V,F\}$ consigo mesmo $n$ vezes. O conjunto de \emph{todas} as valorações possíveis é exatamente esse produto cartesiano, e percorrê-lo por completo é o que garante que a tabela-verdade esteja correta e completa.
+
+\textbf{Algoritmo.}
+\begin{enumerate}
+  \item Receber a fórmula (como função) e a lista de nomes das variáveis.
+  \item Gerar cada uma das $2^n$ tuplas de \texttt{True}/\texttt{False} via produto cartesiano.
+  \item Para cada tupla, construir um ambiente que associa cada nome de variável ao valor correspondente (a valoração $\nu$ formalizada como dicionário).
+  \item Avaliar a fórmula nesse ambiente e armazenar o par (valoração, resultado).
+\end{enumerate}
+
+\textbf{Implementação.}
+\begin{lstlisting}[style=mystyle]
+from itertools import product
+
+def tabela_verdade(formula, variaveis):
+    linhas = []
+    for valores in product([True, False], repeat=len(variaveis)):
+        ambiente = dict(zip(variaveis, valores))
+        linhas.append((valores, formula(**ambiente)))
+    return linhas
+
+implica = lambda a, b: (not a) or b
+formula = lambda p, q: implica(p or not q, p and q)   # (p ou nao q) -> (p e q)
+for valores, r in tabela_verdade(formula, ['p', 'q']):
+    print(valores, '->', r)
+# (True,True)->True  (True,False)->False
+# (False,True)->True (False,False)->False
+\end{lstlisting}
+
+\textbf{Execução e Saída.} A execução acima confirma exatamente a tabela-verdade que construiríamos manualmente para $(p \lor \neg q) \rightarrow (p \land q)$: falsa apenas na linha $(V,F)$.
+
+\textbf{Análise de Funcionamento.} \texttt{product([True, False], repeat=len(variaveis))} gera as $2^n$ tuplas em ordem lexicográfica (\texttt{True} antes de \texttt{False}), reproduzindo exatamente a ordem que usamos ao desenhar tabelas-verdade à mão. \texttt{dict(zip(variaveis, valores))} constrói o ambiente $\nu$, associando cada símbolo proposicional ao seu valor nessa linha; \texttt{formula(**ambiente)} desempacota esse dicionário como argumentos nomeados, de modo que \texttt{p} e \texttt{q} na \texttt{lambda} recebem exatamente os valores de $\nu(p)$ e $\nu(q)$.
+
+\textbf{Complexidade (Big-O).} Há $2^n$ valorações e, para cada uma, a avaliação da fórmula custa $O(k)$, onde $k$ é o número de operadores lógicos nela. O custo total é $O(2^n \cdot k)$ em tempo e $O(2^n)$ em espaço, pois \texttt{linhas} armazena todas as tuplas geradas.
+
+\textbf{Reflexão — Como Otimizar.} Se o objetivo final não é exibir a tabela completa, mas apenas decidir uma propriedade (como veremos a seguir), armazenar todas as $2^n$ linhas em uma lista é desperdício de memória. Transformar \texttt{tabela\_verdade} em um \emph{gerador} (substituindo \texttt{linhas.append(...)} e o \texttt{return} por \texttt{yield}) permite processar uma valoração de cada vez, abrindo espaço para interromper a busca antecipadamente — o que exploramos no próximo bloco.
+
+\begin{center}
+\begin{tikzpicture}[level distance=1.1cm, sibling distance=2.6cm,
+  every node/.style={circle, draw, minimum size=0.6cm, font=\scriptsize}]
+  \node {}
+    child { node {$p{=}V$}
+      child { node {$q{=}V$} }
+      child { node {$q{=}F$} }
+    }
+    child { node {$p{=}F$}
+      child { node {$q{=}V$} }
+      child { node {$q{=}F$} }
+    };
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\footnotesize Árvore do produto cartesiano $\{V,F\}\times\{V,F\}$: cada folha é uma das $2^2=4$ valorações geradas por \texttt{product}.
+\end{center}
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 15: Tautologia, Contradição e a Lei de De Morgan}
+\textbf{Problema.} Verificar "na mão" se uma fórmula é tautologia, contradição, ou se duas fórmulas são logicamente equivalentes (como as Leis de De Morgan) exige inspecionar cada linha da tabela-verdade e comparar resultados — processo tedioso e sujeito a erro humano quando $n$ cresce.
+
+\textbf{Modelagem Matemática.} Uma fórmula é tautologia quando, para \emph{toda} valoração $\nu$, o resultado é $V$ — ou seja, $\forall \nu,\; \varphi(\nu) = V$. É contradição quando \emph{não existe} valoração que a torne $V$ — ou seja, $\neg \exists \nu,\; \varphi(\nu) = V$. Note que estamos, sem perceber, quantificando sobre o conjunto finito de valorações: \texttt{all()} implementa o $\forall$ e \texttt{not any()} implementa o $\neg\exists$.
+
+\textbf{Algoritmo.} Gerar a tabela-verdade completa (Bloco 14) e aplicar \texttt{all()} (tautologia) ou \texttt{not any()} (contradição) sobre a coluna de resultados.
+
+\textbf{Implementação.}
+\begin{lstlisting}[style=mystyle]
+def eh_tautologia(f, vars_):
+    return all(r for _, r in tabela_verdade(f, vars_))
+def eh_contradicao(f, vars_):
+    return not any(r for _, r in tabela_verdade(f, vars_))
+
+p_ou_nao_p = lambda p: p or (not p)      # Exemplo 11
+p_e_nao_p  = lambda p: p and (not p)     # Exemplo 10
+print(eh_tautologia(p_ou_nao_p, ['p']))  # True
+print(eh_contradicao(p_e_nao_p, ['p']))  # True
+
+morgan = lambda p, q: (not (p and q)) == ((not p) or (not q))
+print(eh_tautologia(morgan, ['p', 'q']))  # True (De Morgan)
+\end{lstlisting}
+
+\textbf{Execução e Saída.} As três chamadas retornam \texttt{True}: o terceiro-excluído e a contradição $p \land \neg p$ se comportam como esperado, e o bicondicional \texttt{morgan} é uma tautologia — o que constitui uma \emph{demonstração por tabela-verdade, mecanizada}, de que $\neg(p \land q) \equiv (\neg p \lor \neg q)$.
+
+\textbf{Análise de Funcionamento.} O ponto mais importante aqui não é o código em si, mas o que ele representa: \texttt{eh\_tautologia(morgan, [`p',`q'])} não está testando a lei de De Morgan em um ou dois casos — está verificando as $4$ valorações possíveis de $p$ e $q$ e confirmando que a igualdade lógica se sustenta em \emph{todas} elas, que é exatamente a definição de equivalência lógica.
+
+\textbf{Complexidade (Big-O).} Herda a complexidade de \texttt{tabela\_verdade}: $O(2^n \cdot k)$.
+
+\textbf{Reflexão — Como Otimizar.}
+\end{computationalbox}
+
+\begin{warningbox}{Atenção: o curto-circuito "preguiçoso" nem sempre economiza trabalho}
+\texttt{all()} e \texttt{any()} são preguiçosos por natureza: param assim que encontram, respectivamente, um \texttt{False} ou um \texttt{True}. Mas em \texttt{eh\_tautologia}, o argumento passado a \texttt{all()} é uma expressão geradora sobre \texttt{tabela\_verdade(f, vars\_)} — e essa função já construiu a lista \emph{inteira} de $2^n$ linhas antes de \texttt{all()} sequer começar a examiná-la. O curto-circuito só traria ganho real de desempenho se \texttt{tabela\_verdade} fosse reescrita como gerador (\texttt{yield}), avaliando uma valoração por vez sob demanda.
+\end{warningbox}
+
+\begin{computationalbox}{Bloco Computacional 16: Quantificadores como \texttt{all()} e \texttt{any()}}
+\textbf{Problema.} Sistemas reais frequentemente precisam validar propriedades sobre coleções de dados: "todo elemento da entrada é não negativo", "existe pelo menos um usuário com permissão de administrador". Essas são, literalmente, afirmações quantificadas que precisamos verificar em tempo de execução.
+
+\textbf{Modelagem Matemática.} Para um domínio finito $D$ e um predicado $P$, temos a correspondência direta $\forall x \in D,\, P(x) \;\longleftrightarrow\; \texttt{all(P(x) for x in D)}$ e $\exists x \in D,\, P(x) \;\longleftrightarrow\; \texttt{any(P(x) for x in D)}$, já estabelecida quando definimos os quantificadores; aqui a tornamos operacional.
+
+\textbf{Algoritmo.} Percorrer o domínio $D$ (uma lista, neste caso) aplicando o predicado a cada elemento e agregando o resultado com \texttt{all} ou \texttt{any}.
+
+\textbf{Implementação.}
+\begin{lstlisting}[style=mystyle]
+amostra = [-2, -0.5, 0, 0.5, 2]
+
+print(all(x + 1 > 0 for x in amostra))     # False (contraexemplo x=-2)
+print(any(x**2 - 1 < 0 for x in amostra))  # True  (x = 0.5 funciona)
+
+def entrada_valida(lista):        # invariante: todo x >= 0
+    return all(x >= 0 for x in lista)
+
+print(entrada_valida(amostra))             # False
+\end{lstlisting}
+
+\textbf{Execução e Saída.} \texttt{all(x + 1 > 0 for x in amostra)} retorna \texttt{False}: $x=-2$ é um contraexemplo, pois $-2+1 = -1 \not> 0$, o que refuta $\forall x \in D,\, x+1>0$. Já \texttt{any(x**2 - 1 < 0 for x in amostra)} retorna \texttt{True}, testemunhado por $x=0{,}5$, já que $0{,}25 - 1 = -0{,}75 < 0$.
+
+\textbf{Análise de Funcionamento.} \texttt{entrada\_valida} generaliza o padrão de verificação de invariantes que já apresentamos anteriormente, agora explicitado como uma quantificação universal direta sobre a lista de entrada — o invariante "todo elemento é não negativo" é literalmente $\forall x \in \texttt{lista},\, x \geq 0$.
+
+\textbf{Complexidade (Big-O).} $O(|D|)$ no pior caso — uma única passada pelo domínio.
+
+\textbf{Reflexão — Como Otimizar.} Diferentemente do Bloco Computacional 15, aqui usamos \emph{expressões geradoras} (sem colchetes ao redor de \texttt{x + 1 > 0 for x in amostra}), e não listas já materializadas. Isso significa que o curto-circuito de \texttt{all}/\texttt{any} é real: ao encontrar $x=-2$ logo no início da lista, \texttt{all()} para imediatamente, sem avaliar os elementos restantes. Essa diferença é crucial ao trabalhar com fluxos de dados muito grandes (ou infinitos): um teste de $\forall$ pode ser refutado rapidamente por um contraexemplo, mas nunca pode ser \emph{confirmado} sem examinar o domínio inteiro — uma distinção com peso filosófico e prático central em testes de software (podemos provar que um programa tem um bug, raramente que não tem nenhum).
+\end{computationalbox}
+
+\begin{computationalbox}{Bloco Computacional 17: Somatório, Produtório e Compreensões — Consolidação}
+\textbf{Problema.} Já vimos que $\Sigma$, $\Pi$ e $\{f(x) : P(x)\}$ são quantificadores que ligam uma variável da mesma forma que $\forall$ e $\exists$. Falta consolidar essa correspondência com um exemplo numérico completo, que sirva de base para experimentos computacionais futuros (como testar conjecturas sobre somas fechadas).
+
+\textbf{Modelagem Matemática.} $\displaystyle\sum_{i=1}^{5} i^2 \;\longleftrightarrow\; \texttt{sum(i**2 for i in range(1,6))}$; $\displaystyle\prod_{i=1}^{3} i \;\longleftrightarrow\; \texttt{math.prod(i for i in range(1,4))}$; $\{x : x \text{ par}, 1 \leq x \leq 10\} \;\longleftrightarrow\; \texttt{[x for x in range(1,11) if x \% 2 == 0]}$.
+
+\textbf{Algoritmo.} Percorrer o domínio (um intervalo de inteiros) acumulando soma, produto, ou filtrando conforme o predicado, conforme o caso.
+
+\textbf{Implementação.}
+\begin{lstlisting}[style=mystyle]
+from math import prod
+
+soma = sum(i**2 for i in range(1, 6))        # soma(i^2, i=1..5)
+print(soma)                                  # 55
+
+produto = prod(i for i in range(1, 4))       # produtorio(i, i=1..3)
+print(produto)                               # 6
+
+pares = [x for x in range(1, 11) if x % 2 == 0]   # {x : x par, 1<=x<=10}
+print(pares)                                  # [2, 4, 6, 8, 10]
+\end{lstlisting}
+
+\textbf{Execução e Saída.} $\sum_{i=1}^5 i^2 = 1+4+9+16+25 = 55$; $\prod_{i=1}^3 i = 1 \cdot 2 \cdot 3 = 6$; o conjunto por compreensão retorna exatamente os cinco pares entre $1$ e $10$.
+
+\textbf{Análise de Funcionamento.} Note que \texttt{sum} e \texttt{prod} recebem uma \emph{expressão geradora}, não uma lista pronta — o termo geral $i^2$ (ou $i$) é calculado sob demanda para cada $i$ do intervalo, exatamente como $\Sigma$ e $\Pi$ percorrem seus índices um a um antes de acumular.
+
+\textbf{Complexidade (Big-O).} $O(n)$ em tempo para \texttt{sum}/\texttt{prod} sobre um intervalo de tamanho $n$; a versão com expressão geradora usa $O(1)$ de espaço adicional (não materializa o intervalo), enquanto a compreensão de lista \texttt{pares} usa $O(n)$ de espaço, pois precisa armazenar o conjunto resultante.
+
+\textbf{Reflexão — Como Otimizar.} Se \texttt{pares} fosse usado apenas para iteração posterior (e não precisasse existir como lista concreta), trocar os colchetes por parênteses — transformando a compreensão de lista em uma expressão geradora — eliminaria o custo $O(n)$ de espaço, ao preço de não poder percorrer o resultado mais de uma vez.
+\end{computationalbox}
+
+\begin{definitionbox}{Definição 18: Forma Normal Conjuntiva (FNC) e Satisfazibilidade}
+Seja um conjunto de variáveis proposicionais $\{p_1, \dots, p_n\}$. Um \textbf{literal} é uma variável $p_i$ ou sua negação $\neg p_i$. Uma \textbf{cláusula} é uma disjunção de literais, $l_1 \lor l_2 \lor \cdots \lor l_k$. Uma fórmula está em \textbf{Forma Normal Conjuntiva (FNC)} quando é escrita como uma conjunção de cláusulas, $C_1 \land C_2 \land \cdots \land C_m$. A fórmula é \textbf{satisfazível} (SAT) se existe ao menos uma atribuição de valores V/F às variáveis que a torna verdadeira; caso contrário, é \textbf{insatisfazível} (UNSAT).
+
+\textit{Interpretação computacional:} decidir satisfazibilidade (o "Problema SAT") é o problema NP-completo canônico da Ciência da Computação — verificadores de hardware, resolvedores de dependências de pacotes, planejadores automáticos e ferramentas de prova de teoremas reduzem seus problemas a instâncias de SAT.
+\end{definitionbox}
+
+\begin{computationalbox}{Bloco Computacional 18: Verificando Satisfazibilidade de uma Fórmula em FNC}
+\textbf{Problema.} Dada uma fórmula em FNC, decidir se ela é satisfazível e, em caso afirmativo, exibir uma atribuição que a satisfaça.
+
+\textbf{Modelagem Matemática.} Codificamos cada literal como um inteiro com sinal: um inteiro positivo $i$ representa $p_i$; seu negativo $-i$ representa $\neg p_i$. Uma cláusula é uma lista de inteiros (literais); a fórmula é uma lista de cláusulas, com conjunção implícita entre elas. Satisfazer a fórmula corresponde exatamente a $\forall\, C \in \text{fórmula},\; \exists\, l \in C,\; \nu(l) = V$ — um $\forall$ envolvendo cláusulas aninhado com um $\exists$ envolvendo literais, o retrato fiel da semântica "E de OUs" da FNC.
+
+\textbf{Algoritmo.} Testar, por força bruta, cada uma das $2^n$ atribuições possíveis às $n$ variáveis (busca existencial: $\exists$ atribuição que satisfaça), interrompendo assim que uma atribuição satisfatória for encontrada.
+
+\textbf{Implementação.}
+\begin{lstlisting}[style=mystyle]
+from itertools import product
+
+clausulas = [[1, -2], [-1, 3], [2, -3]]  # (p v ~q) ^ (~p v r) ^ (q v ~r)
+
+def satisfaz(atrib, clausulas):
+    def valor(lit):
+        v = atrib[abs(lit)]
+        return v if lit > 0 else not v
+    return all(any(valor(l) for l in c) for c in clausulas)
+
+for vals in product([True, False], repeat=3):
+    atrib = dict(zip([1, 2, 3], vals))
+    if satisfaz(atrib, clausulas):
+        print(atrib, '-> satisfaz')
+        break
+\end{lstlisting}
+
+\textbf{Execução e Saída.} Como \texttt{product} gera $(V,V,V)$ primeiro, essa já é a primeira atribuição testada: com $p{=}V, q{=}V, r{=}V$, a cláusula $(p \lor \neg q) = V \lor F = V$, $(\neg p \lor r) = F \lor V = V$ e $(q \lor \neg r) = V \lor F = V$ — as três são verdadeiras, logo a fórmula é satisfeita e o laço imprime \texttt{\{1: True, 2: True, 3: True\} -> satisfaz}, encerrando a busca no primeiro candidato.
+
+\textbf{Análise de Funcionamento.} \texttt{all(any(valor(l) for l in c) for c in clausulas)} é a tradução literal da Definição 18: o \texttt{any} interno decide se \emph{uma} cláusula está satisfeita (basta um literal verdadeiro); o \texttt{all} externo exige que \emph{todas} as cláusulas estejam satisfeitas simultaneamente.
+
+\textbf{Complexidade (Big-O).} No pior caso, força bruta testa todas as $2^n$ atribuições, cada uma custando $O(m)$ para verificar $m$ cláusulas — total $O(2^n \cdot m)$. Como SAT é NP-completo, não se conhece algoritmo polinomial no caso geral, e a força bruta torna-se impraticável muito antes de $n=50$.
+
+\textbf{Reflexão — Como Otimizar.} Solucionadores de SAT usados na prática (como os baseados no algoritmo DPLL/CDCL) evitam a explosão combinatória com \emph{propagação unitária} (quando uma cláusula tem só um literal não atribuído, seu valor é forçado), \emph{poda} de ramos inconsistentes e \emph{aprendizado de cláusulas} a partir de conflitos — técnicas que tornam instâncias reais, com milhões de variáveis, tratáveis na prática apesar da complexidade exponencial no pior caso.
+
+\begin{center}
+\begin{tikzpicture}[level distance=1.1cm, sibling distance=2.4cm,
+  every node/.style={circle, draw, minimum size=0.55cm, font=\tiny}]
+  \node {$p$}
+    child { node {$V$}
+      child { node {$q{=}V$}
+        child { node[fill=green!30] {$r{=}V$} }
+        child { node {$r{=}F$} }
+      }
+      child { node {$q{=}F$}
+        child { node {$r{=}V$} }
+        child { node {$r{=}F$} }
+      }
+    }
+    child { node {$F$}
+      child { node {$q{=}V$}
+        child { node {$r{=}V$} }
+        child { node {$r{=}F$} }
+      }
+      child { node {$q{=}F$}
+        child { node {$r{=}V$} }
+        child { node {$r{=}F$} }
+      }
+    };
+\end{tikzpicture}
+\end{center}
+\begin{center}
+\footnotesize Busca por força bruta: o nó destacado em verde é a primeira folha ($p{=}V,q{=}V,r{=}V$) que satisfaz as três cláusulas, onde a busca é interrompida.
+\end{center}
+\end{computationalbox}
+
+\subsection{Conexão com a Ciência da Computação}
+
+Os quatro blocos computacionais desta seção não são exercícios isolados: eles são a fundação de ferramentas amplamente usadas na indústria e na pesquisa.
+
+\begin{itemize}
+  \item \textbf{Compiladores:} eliminação de código morto e otimizações de fluxo de controle dependem de decidir se uma condição booleana é tautologia (sempre executa) ou contradição (nunca executa).
+  \item \textbf{Verificação de hardware e \emph{model checking}:} provar que duas implementações de um circuito são equivalentes, ou que um sistema nunca atinge um estado proibido, reduz-se a testes de tautologia/contradição e satisfazibilidade sobre fórmulas com milhares de variáveis.
+  \item \textbf{Bancos de dados:} otimizadores de consulta reescrevem cláusulas \texttt{WHERE} usando equivalências lógicas (como De Morgan) para encontrar planos de execução mais eficientes sem alterar o resultado.
+  \item \textbf{Inteligência artificial e planejamento automático:} muitos problemas de planejamento e restrição são codificados diretamente como instâncias de SAT e resolvidos por solucionadores especializados.
+  \item \textbf{Gerenciadores de pacotes:} resolver um conjunto consistente de versões de dependências (como fazem \texttt{apt} ou \texttt{pip} em casos complexos) é, na essência, um problema de satisfazibilidade.
+\end{itemize}
+
+\section{Exercícios Propostos}
+
+\subsection*{Nível 1 — Fundamentos}
+\begin{enumerate}
+  \item Construa a tabela-verdade de $(p \rightarrow q) \land (q \rightarrow p)$ e diga se ela é uma tautologia, uma contradição ou nenhuma das duas. \textit{Dica}: compare o resultado com a tabela do bicondicional $p \leftrightarrow q$.
+\end{enumerate}
+
+\subsection*{Nível 2 — Compreensão}
+\begin{enumerate}
+  \item Determine o valor lógico de $\forall x \in \mathbb{R}, x^2 \geq x$ e de $\exists x \in \mathbb{R}, x^2 \geq x$, justificando com um contraexemplo quando a proposição for falsa.
+\end{enumerate}
+
+\subsection*{Nível 3 — Aplicação}
+\begin{enumerate}
+  \item Um sistema de permissões nega acesso quando \texttt{not (is\_admin or is\_owner)}. Reescreva essa condição, aplicando uma Lei de De Morgan, de forma que o \texttt{not} não incida sobre uma disjunção.
+  \item Use Modus Ponens e a Regra da Cadeia (Silogismo Hipotético) para deduzir $r$ a partir das premissas $p$, $p \rightarrow q$ e $q \rightarrow r$. Escreva explicitamente os dois passos da dedução.
+\end{enumerate}
+
+\subsection*{Nível 4 — Desafio}
+\begin{enumerate}
+  \item Mostre, com uma tabela-verdade, que $p \rightarrow (q \rightarrow r)$ é logicamente equivalente a $(p \land q) \rightarrow r$.
+  \item Negue a proposição $\forall x \, \exists y, \; x + y = 0$ (com $x, y \in \mathbb{R}$) e determine se a proposição original e sua negação são verdadeiras ou falsas.
+  \item Na fórmula $\forall x, (p(x) \rightarrow \exists y\, q(x,y))$, identifique quais variáveis são livres e quais são ligadas. A fórmula, como um todo, é uma sentença? Justifique.
+\end{enumerate}
+
+\subsection*{Nível 5 — Programação}
+\begin{enumerate}
+  \item Escreva, em Python, uma expressão com \texttt{all()} ou \texttt{any()} que verifique a propriedade "toda nota de uma lista é maior ou igual a 5". Indique explicitamente qual quantificador lógico ela representa.
+\end{enumerate}
+
+\subsection*{Nível 6 — Experimentos Computacionais}
+\begin{enumerate}
+  \item A fórmula $(p \lor \neg q) \land (\neg p \lor q)$ está em FNC. Adapte a função \texttt{satisfaz} do Bloco Computacional 18 para testar programaticamente as $4$ atribuições possíveis de $p$ e $q$: ela é satisfazível? Se sim, reporte a(s) atribuição(ões) encontrada(s) pelo seu código; se não, explique o que a busca exaustiva revelou.
+\end{enumerate}
+
+\end{document}

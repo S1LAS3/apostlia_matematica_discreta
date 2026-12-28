@@ -1,0 +1,3 @@
+Aqui está o texto latex que preciso que use como base de acordo com a nossa skill
+
+alem do buffer de contexto para voce se basear para essa proxima parte
